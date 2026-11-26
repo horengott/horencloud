@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 from datetime import datetime
 
@@ -19,7 +19,7 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class FolderCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     parent_id: Optional[int] = None
 
 class FolderResponse(BaseModel):

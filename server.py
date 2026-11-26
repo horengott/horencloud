@@ -6,26 +6,44 @@ import asyncio
 import hmac
 import hashlib
 import json
-from urllib.parse import unquote, parse_qsl
+import logging
+from urllib.parse import parse_qsl, quote
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 import jwt
 import schemas
 from db import crud
 from db import models
 from db.database import get_db, engine, Base
+from db.migrations import run_migrations
 from contextlib import asynccontextmanager
 from bot.main import bot, dp
 
+logger = logging.getLogger(__name__)
+
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-JWT_SECRET = os.getenv("JWT_SECRET", "default_horencloud_fallback_jwt_secret_key_2026_99x")
+JWT_SECRET = os.getenv("JWT_SECRET")
+
+if not JWT_SECRET:
+    if not BOT_TOKEN:
+        raise ValueError("JWT_SECRET or BOT_TOKEN must be set")
+
+    JWT_SECRET = hashlib.sha256(
+        f"horencloud-jwt:{BOT_TOKEN}".encode()
+    ).hexdigest()
+    logger.warning(
+        "JWT_SECRET is not set. A secret derived from BOT_TOKEN is used; "
+        "define JWT_SECRET in production."
+    )
+
 ALGORITHM = "HS256"
 STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024
+AUTH_MAX_AGE_SECONDS = 24 * 60 * 60
 
 R2_ENDPOINT_URL = os.getenv("ENDPOINT_URL")
 R2_ACCESS_KEY_ID = os.getenv("KEY_ID")
@@ -69,6 +87,21 @@ def validate_telegram_data(init_data: str) -> dict:
         ).hexdigest()
 
         if not hmac.compare_digest(calculated_hash, hash_val):
+            return {}
+
+        auth_date = parsed_data.get("auth_date")
+
+        if not auth_date:
+            return {}
+
+        try:
+            auth_timestamp = int(auth_date)
+        except (TypeError, ValueError):
+            return {}
+
+        now = int(datetime.now(timezone.utc).timestamp())
+
+        if abs(now - auth_timestamp) > AUTH_MAX_AGE_SECONDS:
             return {}
 
         return json.loads(parsed_data.get("user", "{}"))
@@ -118,15 +151,50 @@ async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
+    await run_migrations(engine)
+
+
+def log_polling_failure(task: asyncio.Task) -> None:
+    if task.cancelled():
+        return
+
+    error = task.exception()
+
+    if error:
+        logger.error(
+            "Telegram polling stopped unexpectedly",
+            exc_info=error
+        )
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    polling_task = asyncio.create_task(dp.start_polling(bot))
+
+    workers = os.getenv("WEB_CONCURRENCY") or os.getenv("UVICORN_WORKERS")
+
+    if workers and workers.isdigit() and int(workers) > 1:
+        logger.warning(
+            "Telegram polling with %s workers will cause conflicts. "
+            "Run a single worker or move the bot to its own process.",
+            workers
+        )
+
+    try:
+        await bot.delete_webhook(drop_pending_updates=True)
+    except Exception as error:
+        logger.warning("Could not delete the Telegram webhook: %s", error)
+
+    polling_task = asyncio.create_task(
+        dp.start_polling(bot, handle_signals=False)
+    )
+    polling_task.add_done_callback(log_polling_failure)
+
     try:
         yield
     finally:
         polling_task.cancel()
+
         try:
             await polling_task
         except asyncio.CancelledError:
@@ -144,14 +212,34 @@ def make_presigned_url(key: str, expires: int = 604800) -> str:
     )
 
 
-def delete_storage_object(key: str | None) -> None:
-    if not key or key.startswith("http://") or key.startswith("https://"):
+def resolve_asset_url(key: str | None) -> str | None:
+    if not key:
+        return None
+
+    if key.startswith(("http://", "https://")):
+        return key
+
+    return make_presigned_url(key)
+
+
+def is_managed_cover_key(key: str | None) -> bool:
+    return bool(key) and "/covers/" in key
+
+
+async def delete_storage_object(key: str | None) -> None:
+    if not key or key.startswith(("http://", "https://")):
         return
 
-    s3_client.delete_object(
+    await asyncio.to_thread(
+        s3_client.delete_object,
         Bucket=R2_BUCKET_NAME,
         Key=key
     )
+
+
+async def delete_cover_object(key: str | None) -> None:
+    if is_managed_cover_key(key):
+        await delete_storage_object(key)
 
 
 async def get_owned_folder(
@@ -248,11 +336,15 @@ async def auth_telegram(
             detail="Invalid Telegram data"
         )
 
+    first_name = (user_data.get("first_name") or "User").strip() or "User"
+    username = user_data.get("username")
+    username = username.strip()[:64] if isinstance(username, str) and username.strip() else None
+
     user = await crud.get_or_create_user(
         db_session,
         telegram_id=user_data.get("id"),
-        first_name=user_data.get("first_name") or "User",
-        username=user_data.get("username")
+        first_name=first_name[:64],
+        username=username
     )
 
     access_token = create_access_token({
@@ -310,7 +402,7 @@ async def get_storage_usage(
 
 @app.post("/folders", response_model=schemas.FolderResponse)
 async def create_folder(
-    name: str = Form(...),
+    name: str = Form(..., max_length=255),
     parent_id: int | None = Form(None),
     current_user: models.User = Depends(get_current_user),
     db_session: AsyncSession = Depends(get_db)
@@ -360,10 +452,7 @@ async def get_folders(
         {
             "id": folder.id,
             "name": folder.name,
-            "cover_url": (
-                make_presigned_url(folder.cover_url)
-                if folder.cover_url else None
-            ),
+            "cover_url": resolve_asset_url(folder.cover_url),
             "parent_id": folder.parent_id,
             "created_at": folder.created_at
         }
@@ -375,8 +464,9 @@ async def get_folders(
 @app.put("/folders/{folder_id}")
 async def update_folder(
     folder_id: int,
-    name: str | None = Form(None),
+    name: str | None = Form(None, max_length=255),
     parent_id: int | None = Form(None),
+    move_to_root: bool = Form(False),
     cover_file_id: int | None = Form(None),
     cover: UploadFile | None = File(None),
     current_user: models.User = Depends(get_current_user),
@@ -399,7 +489,16 @@ async def update_folder(
 
         folder.name = cleaned_name
 
-    if parent_id is not None:
+    if move_to_root and parent_id is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="Use either parent_id or move_to_root, not both"
+        )
+
+    if move_to_root:
+        folder.parent_id = None
+
+    elif parent_id is not None:
         if parent_id == folder_id:
             raise HTTPException(
                 status_code=400,
@@ -450,7 +549,8 @@ async def update_folder(
         )
 
         try:
-            s3_client.upload_fileobj(
+            await asyncio.to_thread(
+                s3_client.upload_fileobj,
                 cover.file,
                 R2_BUCKET_NAME,
                 new_cover_key,
@@ -469,7 +569,7 @@ async def update_folder(
 
         if old_cover_key and old_cover_key != new_cover_key:
             try:
-                delete_storage_object(old_cover_key)
+                await delete_cover_object(old_cover_key)
             except Exception:
                 pass
 
@@ -481,10 +581,62 @@ async def update_folder(
     return {
         "id": folder.id,
         "name": folder.name,
-        "cover_url": (
-            make_presigned_url(folder.cover_url)
-            if folder.cover_url else None
-        ),
+        "cover_url": resolve_asset_url(folder.cover_url),
+        "parent_id": folder.parent_id,
+        "created_at": folder.created_at
+    }
+
+
+@app.patch("/folders/{folder_id}/cover")
+async def set_folder_cover(
+    folder_id: int,
+    file_id: int | None = Form(None),
+    cover_file_id: int | None = Form(None),
+    current_user: models.User = Depends(get_current_user),
+    db_session: AsyncSession = Depends(get_db)
+):
+    folder = await get_owned_folder(
+        db_session,
+        folder_id,
+        current_user.id
+    )
+
+    target_file_id = file_id if file_id is not None else cover_file_id
+
+    if target_file_id is None:
+        raise HTTPException(
+            status_code=422,
+            detail="file_id is required"
+        )
+
+    cover_file = await crud.get_file_by_id(
+        db_session,
+        target_file_id,
+        current_user.id
+    )
+
+    if not cover_file:
+        raise HTTPException(
+            status_code=404,
+            detail="Cover file not found"
+        )
+
+    old_cover_key = folder.cover_url
+    folder.cover_url = cover_file.storage_path
+
+    await db_session.commit()
+    await db_session.refresh(folder)
+
+    if old_cover_key and old_cover_key != folder.cover_url:
+        try:
+            await delete_cover_object(old_cover_key)
+        except Exception:
+            pass
+
+    return {
+        "id": folder.id,
+        "name": folder.name,
+        "cover_url": resolve_asset_url(folder.cover_url),
         "parent_id": folder.parent_id,
         "created_at": folder.created_at
     }
@@ -509,7 +661,7 @@ async def remove_folder_cover(
 
     if old_cover_key:
         try:
-            delete_storage_object(old_cover_key)
+            await delete_cover_object(old_cover_key)
         except Exception:
             pass
 
@@ -528,6 +680,14 @@ async def upload_file(
             db_session,
             folder_id,
             current_user.id
+        )
+
+    filename = (file.filename or "file").strip() or "file"
+
+    if len(filename) > 255:
+        raise HTTPException(
+            status_code=422,
+            detail="File name is too long (max 255 characters)"
         )
 
     file.file.seek(0, os.SEEK_END)
@@ -562,7 +722,8 @@ async def upload_file(
         )
 
     try:
-        s3_client.upload_fileobj(
+        await asyncio.to_thread(
+            s3_client.upload_fileobj,
             file.file,
             R2_BUCKET_NAME,
             file_key,
@@ -580,7 +741,7 @@ async def upload_file(
         db_file = await crud.create_file(
             db_session,
             user_id=current_user.id,
-            name=file.filename or "file",
+            name=filename,
             storage_path=file_key,
             size_bytes=file_size,
             mime_type=file.content_type,
@@ -588,7 +749,7 @@ async def upload_file(
         )
     except Exception:
         try:
-            delete_storage_object(file_key)
+            await delete_storage_object(file_key)
         except Exception:
             pass
         raise
@@ -626,13 +787,7 @@ async def get_files(
         {
             "id": file.id,
             "name": file.name,
-            "storage_path": (
-                make_presigned_url(file.storage_path)
-                if file.storage_path and not file.storage_path.startswith(
-                    ("http://", "https://")
-                )
-                else file.storage_path
-            ),
+            "storage_path": resolve_asset_url(file.storage_path),
             "size_bytes": file.size_bytes,
             "mime_type": file.mime_type,
             "folder_id": file.folder_id,
@@ -666,10 +821,7 @@ async def download_file(
             "Bucket": R2_BUCKET_NAME,
             "Key": db_file.storage_path,
             "ResponseContentDisposition": (
-                "attachment; filename*=UTF-8''"
-                + __import__("urllib.parse", fromlist=["quote"]).quote(
-                    db_file.name
-                )
+                "attachment; filename*=UTF-8''" + quote(db_file.name)
             )
         },
         ExpiresIn=3600
@@ -699,12 +851,21 @@ async def delete_file(
     storage_key = db_file.storage_path
 
     try:
-        delete_storage_object(storage_key)
+        await delete_storage_object(storage_key)
     except Exception as error:
         raise HTTPException(
             status_code=502,
             detail=f"Could not delete file from object storage: {str(error)}"
         )
+
+    await db_session.execute(
+        update(models.Folder)
+        .where(
+            models.Folder.user_id == current_user.id,
+            models.Folder.cover_url == storage_key
+        )
+        .values(cover_url=None)
+    )
 
     deleted = await crud.delete_file(
         db_session,
@@ -752,14 +913,14 @@ async def delete_folder(
             storage_keys.add(file.storage_path)
 
     for item in folders:
-        if item.cover_url:
+        if is_managed_cover_key(item.cover_url):
             storage_keys.add(item.cover_url)
 
     failures = []
 
     for key in storage_keys:
         try:
-            delete_storage_object(key)
+            await delete_storage_object(key)
         except Exception as error:
             failures.append(str(error))
 

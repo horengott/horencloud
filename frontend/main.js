@@ -145,13 +145,13 @@ async function loadFolders() {
 
         const response = await apiFetch(`/folders?${params.toString()}`);
 
-        if (!response.ok) throw new Error("No se pudieron cargar las carpetas");
+        if (!response.ok) throw new Error("las carpetas no se han cargado");
 
         allFolders = await response.json();
         renderFolders(allFolders);
     } catch (error) {
         console.error(error);
-        notify("No se pudieron cargar las carpetas.", "error");
+        notify("no se han cargado las carpetas", "error");
     }
 }
 
@@ -165,14 +165,14 @@ async function loadFiles() {
 
         const response = await apiFetch(`/files?${params.toString()}`);
 
-        if (!response.ok) throw new Error("No se pudieron cargar los archivos");
+        if (!response.ok) throw new Error("no se han podido cargar los archivos");
 
         allFiles = await response.json();
         renderGallery(allFiles);
         await updateStorageUsage();
     } catch (error) {
         console.error(error);
-        notify("No se pudieron cargar los archivos.", "error");
+        notify("no se han podido cargar los archivos.", "error");
     }
 }
 

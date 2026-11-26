@@ -115,6 +115,7 @@
 
         <div id="selection-toolbar" class="selection-toolbar hidden">
             <div class="selection-copy"><span class="selection-count-dot"></span><span id="selection-count">0 seleccionados</span></div>
+            <button id="select-all-btn" class="cancel-selection-btn" type="button">Todos</button>
             <button id="bulk-delete-btn" class="bulk-delete-btn" type="button" disabled>
                 <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 Eliminar
@@ -178,6 +179,17 @@
                 </div>
                 <img id="cover-preview" class="hidden" src="" alt="Portada seleccionada">
                 <div class="modal-actions"><button id="cancel-folder-btn" class="secondary-button" type="button">Cancelar</button><button id="create-folder-btn" class="primary-button" type="button">Crear carpeta <span>↗</span></button></div>
+            </div>
+        </div>
+
+        <div id="folder-actions-modal" class="modal sheet-modal hidden" role="dialog" aria-modal="true" aria-labelledby="folder-actions-title">
+            <div class="modal-content sheet-card">
+                <div class="sheet-handle"></div>
+                <div class="sheet-heading"><span class="sheet-icon">✳</span><div><span class="section-overline">OPCIONES DE CARPETA</span><h3 id="folder-actions-title">Carpeta</h3></div></div>
+                <button id="edit-folder-name-btn" class="secondary-button full-width" type="button">Cambiar nombre</button>
+                <button id="edit-folder-cover-btn" class="secondary-button full-width" type="button">Cambiar portada</button>
+                <button id="remove-folder-btn" class="confirm-danger-btn full-width" type="button">Eliminar carpeta</button>
+                <button id="cancel-folder-actions-btn" class="secondary-button full-width" type="button">Cancelar</button>
             </div>
         </div>
 

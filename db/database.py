@@ -10,7 +10,9 @@ DATABASE_URL = os.getenv('DB_URL')
 if not DATABASE_URL:
     raise ValueError('db url isnt in env')
 
-engine = create_async_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300, echo=True)
+SQL_ECHO = os.getenv('SQL_ECHO', '').strip().lower() in {'1', 'true', 'yes', 'on'}
+
+engine = create_async_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300, echo=SQL_ECHO)
 
 async_session_maker = async_sessionmaker(
     bind=engine,
