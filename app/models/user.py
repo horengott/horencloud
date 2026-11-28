@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.models.folder import Folder
-    from app.models.user import File
+    from app.models.file import File
 
 
 class User(Base):

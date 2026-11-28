@@ -1,4 +1,6 @@
 aiogram
+pydentic
+pydantic-settings
 sqlalchemy
 python-dotenv
 fastapi
