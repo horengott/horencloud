@@ -1,0 +1,105 @@
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database.session import get_db
+from app.core.dependencies import get_current_user
+from app.models.user import User
+from app.repositories import file as file_repo
+from app.repositories import folder as folder_repo
+from app.schemas.file import FileRead, FileUpdate
+
+
+router = APIRouter(prefix="/files", tags=["Files"])
+
+
+@router.get("", response_model=list[FileRead])
+async def list_files(
+    folder_id: UUID | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return await file_repo.get_files(
+        db,
+        current_user.id,
+        folder_id,
+    )
+
+
+@router.get("/{file_id}", response_model=FileRead)
+async def get_file(
+    file_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
+
+    if file is None:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return file
+
+
+@router.patch("/{file_id}", response_model=FileRead)
+async def update_file(
+    file_id: UUID,
+    payload: FileUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
+
+    if file is None:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    changes = payload.model_dump(exclude_unset=True)
+
+    if "folder_id" in changes:
+        folder_id = changes["folder_id"]
+
+        if folder_id is not None:
+            folder = await folder_repo.get_folder(
+                db,
+                folder_id,
+                current_user.id,
+            )
+
+            if folder is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Destination folder not found",
+                )
+
+    return await file_repo.update_file(
+        db,
+        file,
+        **changes,
+    )
+
+
+@router.delete("/{file_id}", status_code=204)
+async def remove_file(
+    file_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
+
+    if file is None:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    await file_repo.delete_file(db, file)
