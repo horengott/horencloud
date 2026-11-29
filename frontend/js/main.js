@@ -1,15 +1,22 @@
-import { apiRequest } from "./api/client.js";
+import { authenticateTelegram } from "./api/auth.js";
+import { getCurrentUser } from "./api/users.js";
 
-async function testBackend() {
+async function initializeApp() {
     try {
-        const user = await apiRequest("/users/me");
+        console.log("app iniciando");
+
+        await authenticateTelegram();
+
+        console.log("Autenticación correcta");
+
+        const user = await getCurrentUser();
 
         console.log("backend conectado");
         console.log("nash user:", user);
 
     } catch (error) {
-        console.error("error:", error.message);
+        console.error("error", error);
     }
 }
 
-testBackend();
+initializeApp();
