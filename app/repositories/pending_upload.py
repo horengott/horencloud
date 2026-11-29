@@ -43,14 +43,14 @@ async def get_pending_upload(
     upload_id: UUID,
     user_id: UUID,
 ) -> PendingUpload | None:
-
     result = await db.execute(
-        select(PendingUpload).where(
+        select(PendingUpload)
+        .where(
             PendingUpload.id == upload_id,
             PendingUpload.user_id == user_id,
         )
+        .with_for_update()
     )
-
     return result.scalar_one_or_none()
 
 

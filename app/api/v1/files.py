@@ -9,7 +9,9 @@ from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.repositories import file as file_repo
 from app.repositories import folder as folder_repo
-from app.schemas.file import FileRead, FileUpdate
+from app.schemas.file import FileRead, FileUpdate, UploadRequest, UploadResponse, ConfirmUploadRequest
+
+from app.services.file import request_file_upload, confirm_file_upload
 
 
 router = APIRouter(prefix="/files", tags=["Files"])
@@ -103,3 +105,35 @@ async def remove_file(
         raise HTTPException(status_code=404, detail="File not found")
 
     await file_repo.delete_file(db, file)
+
+
+@router.post("/upload-url", response_model=UploadResponse)
+async def create_upload_url(
+    payload: UploadRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    pending_upload, upload_url = await request_file_upload(
+        db,
+        current_user,
+        payload,
+    )
+
+    return UploadResponse(
+        upload_id=pending_upload.id,
+        upload_url=upload_url,
+        expires_at=pending_upload.expires_at,
+    )
+
+
+@router.post("/confirm-upload", response_model=FileRead)
+async def confirm_upload(
+    payload: ConfirmUploadRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return await confirm_file_upload(
+        db,
+        current_user,
+        payload.upload_id,
+    )
