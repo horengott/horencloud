@@ -1,4 +1,3 @@
-
 import asyncio
 
 import boto3
@@ -29,7 +28,7 @@ def generate_upload_url(
     expires_in: int = 600,
 ) -> str:
     """
-    Generates a presigned URL for uploading an object.
+    generates a presigned URL for uploading an object
     """
 
     return s3_client.generate_presigned_url(
@@ -45,17 +44,21 @@ def generate_upload_url(
 
 def generate_download_url(
     object_key: str,
+    filename: str,
+    content_type: str,
     expires_in: int = 600,
 ) -> str:
-    """
-    Generates a presigned URL for downloading an object.
-    """
+    from urllib.parse import quote
 
     return s3_client.generate_presigned_url(
         ClientMethod="get_object",
         Params={
             "Bucket": settings.BUCKET_NAME,
             "Key": object_key,
+            "ResponseContentDisposition": (
+                f"attachment; filename*=UTF-8''{quote(filename)}"
+            ),
+            "ResponseContentType": content_type,
         },
         ExpiresIn=expires_in,
     )
@@ -63,7 +66,7 @@ def generate_download_url(
 
 async def get_object_metadata(object_key: str) -> dict:
     """
-    Retrieves metadata about an object stored in R2.
+    contains metadata of an object in r2
     """
 
     return await asyncio.to_thread(
@@ -75,7 +78,7 @@ async def get_object_metadata(object_key: str) -> dict:
 
 async def delete_object(object_key: str) -> None:
     """
-    Deletes an object from R2.
+    deletes an object from r2
     """
 
     await asyncio.to_thread(
@@ -87,7 +90,7 @@ async def delete_object(object_key: str) -> None:
 
 async def check_bucket_connection() -> bool:
     """
-    Checks whether the application can access the bucket.
+    checks if the app can access the bucket
     """
 
     await asyncio.to_thread(

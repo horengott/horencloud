@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -10,6 +9,10 @@ from app.models.file import File
 from app.models.user import User
 from app.repositories import folder as folder_repo
 from app.repositories import pending_upload as pending_upload_repo
+from app.repositories import file as file_repo
+
+from app.storage.r2 import generate_download_url
+
 from app.schemas.file import UploadRequest
 from app.storage.r2 import (
     generate_upload_url,
@@ -160,3 +163,29 @@ async def confirm_file_upload(
     await db.refresh(file)
 
     return file
+
+
+async def create_file_download_url(
+    db: AsyncSession,
+    current_user: User,
+    file_id: UUID,
+) -> str:
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
+
+    if file is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File not found",
+        )
+
+    return generate_download_url(
+        object_key=file.object_key,
+        filename=file.name,
+        content_type=file.mime_type,
+        expires_in=600,
+    )
+

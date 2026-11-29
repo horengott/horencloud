@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +10,7 @@ from app.repositories import file as file_repo
 from app.repositories import folder as folder_repo
 from app.schemas.file import FileRead, FileUpdate, UploadRequest, UploadResponse, ConfirmUploadRequest
 
-from app.services.file import request_file_upload, confirm_file_upload
+from app.services.file import request_file_upload, confirm_file_upload, create_file_download_url
 
 
 router = APIRouter(prefix="/files", tags=["Files"])
@@ -137,3 +136,22 @@ async def confirm_upload(
         current_user,
         payload.upload_id,
     )
+
+
+
+@router.get("/{file_id}/download-url")
+async def get_download_url(
+    file_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    download_url = await create_file_download_url(
+        db,
+        current_user,
+        file_id,
+    )
+
+    return {
+        "download_url": download_url,
+        "expires_in": 600,
+    }
