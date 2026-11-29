@@ -1,0 +1,98 @@
+
+import asyncio
+
+import boto3
+from botocore.config import Config
+
+from app.core.config import settings
+
+
+s3_client = boto3.client(
+    service_name="s3",
+    endpoint_url=settings.ENDPOINT_URL,
+    aws_access_key_id=settings.R2_ACCESS_KEY_ID,
+    aws_secret_access_key=settings.R2_SECRET_ACCESS_KEY,
+    region_name="auto",
+    config=Config(
+        signature_version="s3v4",
+        retries={
+            "max_attempts": 3,
+            "mode": "standard",
+        },
+    ),
+)
+
+
+def generate_upload_url(
+    object_key: str,
+    content_type: str,
+    expires_in: int = 600,
+) -> str:
+    """
+    Generates a presigned URL for uploading an object.
+    """
+
+    return s3_client.generate_presigned_url(
+        ClientMethod="put_object",
+        Params={
+            "Bucket": settings.BUCKET_NAME,
+            "Key": object_key,
+            "ContentType": content_type,
+        },
+        ExpiresIn=expires_in,
+    )
+
+
+def generate_download_url(
+    object_key: str,
+    expires_in: int = 600,
+) -> str:
+    """
+    Generates a presigned URL for downloading an object.
+    """
+
+    return s3_client.generate_presigned_url(
+        ClientMethod="get_object",
+        Params={
+            "Bucket": settings.BUCKET_NAME,
+            "Key": object_key,
+        },
+        ExpiresIn=expires_in,
+    )
+
+
+async def get_object_metadata(object_key: str) -> dict:
+    """
+    Retrieves metadata about an object stored in R2.
+    """
+
+    return await asyncio.to_thread(
+        s3_client.head_object,
+        Bucket=settings.BUCKET_NAME,
+        Key=object_key,
+    )
+
+
+async def delete_object(object_key: str) -> None:
+    """
+    Deletes an object from R2.
+    """
+
+    await asyncio.to_thread(
+        s3_client.delete_object,
+        Bucket=settings.BUCKET_NAME,
+        Key=object_key,
+    )
+
+
+async def check_bucket_connection() -> bool:
+    """
+    Checks whether the application can access the bucket.
+    """
+
+    await asyncio.to_thread(
+        s3_client.head_bucket,
+        Bucket=settings.BUCKET_NAME,
+    )
+
+    return True
