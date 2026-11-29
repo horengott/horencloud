@@ -19,7 +19,7 @@ from app.database.base import Base
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from app.models.folder import File
+    from app.models.file import File
     from app.models.user import User
 
 
