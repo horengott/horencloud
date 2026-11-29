@@ -10,3 +10,4 @@ greenlet
 asyncpg
 python-multipart
 boto3
+alembic
