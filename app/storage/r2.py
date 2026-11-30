@@ -46,25 +46,35 @@ def generate_upload_url(
 
 def generate_download_url(
     object_key: str,
-    file_name: str,
+    filename: str,
+    content_type: str,
     expires_in: int = 600,
 ) -> str:
-    safe_name = (
-        file_name
+    """
+    generates presigned url for downloading an object
+    """
+
+    safe_filename = (
+        filename
         .replace("\r", "")
         .replace("\n", "")
         .replace("/", "_")
         .replace("\\", "_")
+        .replace('"', "'")
     )
 
-    ascii_name = safe_name.encode("ascii", "ignore").decode("ascii")
-    ascii_name = ascii_name.replace('"', "'") or "download"
+    ascii_filename = (
+        safe_filename.encode("ascii", "ignore")
+        .decode("ascii")
+        .strip()
+        or "download"
+    )
 
-    encoded_name = quote(safe_name, safe="")
+    encoded_filename = quote(safe_filename, safe="")
 
     content_disposition = (
-        f'attachment; filename="{ascii_name}"; '
-        f"filename*=UTF-8''{encoded_name}"
+        f'attachment; filename="{ascii_filename}"; '
+        f"filename*=UTF-8''{encoded_filename}"
     )
 
     return s3_client.generate_presigned_url(
@@ -72,6 +82,7 @@ def generate_download_url(
         Params={
             "Bucket": settings.BUCKET_NAME,
             "Key": object_key,
+            "ResponseContentType": content_type,
             "ResponseContentDisposition": content_disposition,
         },
         ExpiresIn=expires_in,
