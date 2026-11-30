@@ -20,7 +20,9 @@ export async function listFolders(parentId = null) {
 
 
 export async function getFolder(folderId) {
-    return await apiRequest(`/folders/${encodeURIComponent(folderId)}`);
+    return await apiRequest(
+        `/folders/${encodeURIComponent(folderId)}`
+    );
 }
 
 
@@ -29,7 +31,7 @@ export async function createFolder(name, parentId = null) {
         method: "POST",
         headers: JSON_HEADERS,
         body: JSON.stringify({
-            name: name,
+            name,
             parent_id: parentId,
         }),
     });
@@ -55,18 +57,4 @@ export async function deleteFolder(folderId) {
             method: "DELETE",
         }
     );
-}
-
-
-export async function listFolders(parentId = null) {
-    const params = new URLSearchParams();
-
-    if (parentId !== null) {
-        params.set("parent_id", parentId);
-    }
-
-    const query = params.toString();
-    const endpoint = query ? `/folders?${query}` : "/folders";
-
-    return await apiRequest(endpoint);
 }
