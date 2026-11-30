@@ -145,6 +145,9 @@ export function createGalleryNavigation(root, render) {
 
     return {
         start: renderCurrentFolder,
+
+        refresh: renderCurrentFolder,
+
         goBack,
         navigateToFolder,
         navigateToBreadcrumb,

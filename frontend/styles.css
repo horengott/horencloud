@@ -1281,3 +1281,159 @@ button:focus-visible {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
+
+.visually-hidden-file-input {
+    position: fixed;
+
+    width: 1px;
+    height: 1px;
+
+    opacity: 0;
+    overflow: hidden;
+
+    pointer-events: none;
+    z-index: -1;
+}
+
+.folder-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+
+    z-index: 140;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+
+    padding: 18px;
+
+    background: rgba(0, 0, 0, 0.72);
+
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+
+.folder-dialog-backdrop[hidden] {
+    display: none !important;
+}
+
+.folder-dialog {
+    width: 100%;
+    max-width: 460px;
+
+    padding: 26px 22px;
+    margin-bottom: var(--hc-safe-bottom);
+
+    border: 1px solid var(--hc-border);
+    border-radius: 25px;
+
+    background: #151A12;
+
+    box-shadow: 0 15px 70px rgba(0, 0, 0, 0.4);
+
+    animation: hc-dialog-in 250ms ease;
+}
+
+.folder-dialog h2 {
+    margin: 10px 0 24px;
+
+    color: var(--hc-text);
+
+    font-size: 25px;
+    font-weight: 750;
+
+    letter-spacing: -0.04em;
+}
+
+.folder-dialog label {
+    display: block;
+
+    margin-bottom: 9px;
+
+    color: var(--hc-text-secondary);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.folder-dialog input {
+    width: 100%;
+    height: 54px;
+
+    padding: 0 16px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 13px;
+
+    outline: none;
+
+    background: #20271A;
+    color: var(--hc-text);
+
+    font-size: 15px;
+}
+
+.folder-dialog input::placeholder {
+    color: var(--hc-text-muted);
+}
+
+.folder-dialog input:focus {
+    border-color: var(--hc-primary);
+}
+
+.folder-dialog-error {
+    margin: 10px 0 0;
+
+    color: #FF8585;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.folder-dialog-actions {
+    margin-top: 24px;
+
+    display: flex;
+    gap: 11px;
+}
+
+.folder-dialog-actions button {
+    min-height: 49px;
+
+    flex: 1;
+
+    border: 0;
+    border-radius: 100px;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.folder-dialog-cancel {
+    background: #252C21;
+    color: var(--hc-text);
+}
+
+.folder-dialog-submit {
+    background: var(--hc-primary);
+    color: #111609;
+}
+
+.folder-dialog-submit:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+@keyframes hc-dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

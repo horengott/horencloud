@@ -33,13 +33,16 @@ async function initializeApp() {
         const navigation = createGalleryNavigation(
             screenRoot,
             (navigationState) => {
-                return renderGallery(screenRoot, {
-                    backendUser: user,
-                    telegramUser,
-                    ...navigationState,
-                });
-            }
-        );
+        return renderGallery(screenRoot, {
+            backendUser: user,
+            telegramUser,
+
+            ...navigationState,
+
+            onRefresh: () => navigation.refresh(),
+        });
+    }
+);
 
 
         const onboardingShown = showOnboarding(screenRoot, {

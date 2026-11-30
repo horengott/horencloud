@@ -3,6 +3,9 @@ import { loadGalleryContents } from "../services/gallery.js";
 import { renderFolderCards } from "./folders.js";
 import { renderFileCards } from "./files.js";
 
+import { initializeAddMenu } from "./addMenu.js";
+import { showToast } from "./notifications.js";
+
 
 let renderVersion = 0;
 
@@ -16,6 +19,7 @@ export async function renderGallery(
         breadcrumbs = [],
         onNavigateFolder,
         onNavigateBreadcrumb,
+        onRefresh = async () => {},
     }
 ) {
     const currentVersion = ++renderVersion;
@@ -23,7 +27,7 @@ export async function renderGallery(
     root.innerHTML = `
         <section class="gallery-loading">
             <span class="loading-indicator"></span>
-            <p>Preparando tu galería...</p>
+            <p>preparando tu galería...</p>
         </section>
     `;
 
@@ -33,14 +37,18 @@ export async function renderGallery(
         contents = await loadGalleryContents(folderId);
 
     } catch (error) {
-        console.error("Cant load gallery:", error);
+        console.error("cant load gallery:", error);
 
         if (currentVersion !== renderVersion) return;
 
         root.innerHTML = `
             <section class="gallery-loading">
-                <h2>No se pudo cargar la galería</h2>
-                <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+                <h2>no se ha podido cargar la galería</h2>
+
+                <p>
+                    comprueba tu conexión e inténtalo de nuevo
+                </p>
+
                 <button type="button" class="retry-button">
                     Reintentar
                 </button>
@@ -57,6 +65,7 @@ export async function renderGallery(
                     breadcrumbs,
                     onNavigateFolder,
                     onNavigateBreadcrumb,
+                    onRefresh,
                 });
             }
         );
@@ -229,11 +238,11 @@ export async function renderGallery(
         </section>
     `;
 
-    
+
     const firstName =
         backendUser?.first_name ||
         telegramUser?.first_name ||
-        "amigo";
+        "huy";
 
     const photoUrl = telegramUser?.photo_url || null;
 
@@ -270,8 +279,7 @@ export async function renderGallery(
 
     rootCrumb.type = "button";
     rootCrumb.className = "breadcrumb-item";
-
-    rootCrumb.textContent = "galería";
+    rootCrumb.textContent = "Galería";
 
     rootCrumb.addEventListener("click", () => {
         void onNavigateBreadcrumb(-1);
@@ -289,7 +297,6 @@ export async function renderGallery(
 
         crumb.type = "button";
         crumb.className = "breadcrumb-item";
-
         crumb.textContent = folder.name;
 
         if (index === breadcrumbs.length - 1) {
@@ -350,10 +357,12 @@ export async function renderGallery(
         emptyState.hidden = false;
 
         root.querySelector("[data-empty-title]").textContent =
-            folderId ? "carpeta está vacía" : "espacio está preparado";
+            folderId
+                ? "esta carpeta está vacía"
+                : "tu espacio está preparado";
 
         root.querySelector("[data-empty-description]").textContent =
-            "crea una carpeta o sube una fotografía";
+            "crea una carpeta o sube una fotografía para empezar";
     }
 
 
@@ -369,41 +378,9 @@ export async function renderGallery(
     });
 
 
-    const galleryScreen = root.querySelector(".gallery-screen");
-
-    const addButton = root.querySelector(".add-button");
-    const backdrop = root.querySelector(".add-menu-backdrop");
-    const addMenu = root.querySelector(".add-menu-sheet");
-
-    function openAddMenu() {
-        galleryScreen.classList.add("add-menu-open");
-
-        addButton.setAttribute("aria-expanded", "true");
-        addMenu.setAttribute("aria-hidden", "false");
-    }
-
-    function closeAddMenu() {
-        galleryScreen.classList.remove("add-menu-open");
-
-        addButton.setAttribute("aria-expanded", "false");
-        addMenu.setAttribute("aria-hidden", "true");
-    }
-
-    addButton.addEventListener("click", openAddMenu);
-    backdrop.addEventListener("click", closeAddMenu);
-
-    addMenu.querySelectorAll("[data-action]").forEach((button) => {
-        button.addEventListener("click", () => {
-            const action = button.dataset.action;
-
-            closeAddMenu();
-
-            const message = action === "create-folder"
-                ? "La creación de carpetas se conectará a continuación."
-                : "La subida de archivos se conectará a continuación.";
-
-            showToast(message);
-        });
+    initializeAddMenu(root, {
+        parentFolderId: folderId,
+        onChanged: onRefresh,
     });
 
 
@@ -412,28 +389,6 @@ export async function renderGallery(
 
         if (!card) return;
 
-        showToast("El visor de archivos será el siguiente paso.");
+        showToast("viewer de archivos será el siguiente paso");
     });
-}
-
-
-function showToast(message) {
-    const toastRoot = document.querySelector("#toast-root");
-
-    const toast = document.createElement("div");
-
-    toast.className = "toast";
-    toast.textContent = message;
-
-    toastRoot.appendChild(toast);
-
-    requestAnimationFrame(() => {
-        toast.classList.add("is-visible");
-    });
-
-    window.setTimeout(() => {
-        toast.classList.remove("is-visible");
-
-        window.setTimeout(() => toast.remove(), 250);
-    }, 2500);
 }
