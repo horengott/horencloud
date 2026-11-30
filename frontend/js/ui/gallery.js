@@ -1,10 +1,71 @@
-export function renderGallery(root, { backendUser, telegramUser }) {
-    const firstName =
-        backendUser?.first_name ||
-        telegramUser?.first_name ||
-        "huy";
+import { loadGalleryContents } from "../services/gallery.js";
 
-    const photoUrl = telegramUser?.photo_url || null;
+import { renderFolderCards } from "./folders.js";
+import { renderFileCards } from "./files.js";
+
+
+let renderVersion = 0;
+
+
+export async function renderGallery(
+    root,
+    {
+        backendUser,
+        telegramUser,
+        folderId = null,
+        breadcrumbs = [],
+        onNavigateFolder,
+        onNavigateBreadcrumb,
+    }
+) {
+    const currentVersion = ++renderVersion;
+
+    root.innerHTML = `
+        <section class="gallery-loading">
+            <span class="loading-indicator"></span>
+            <p>Preparando tu galería...</p>
+        </section>
+    `;
+
+    let contents;
+
+    try {
+        contents = await loadGalleryContents(folderId);
+
+    } catch (error) {
+        console.error("Cant load gallery:", error);
+
+        if (currentVersion !== renderVersion) return;
+
+        root.innerHTML = `
+            <section class="gallery-loading">
+                <h2>No se pudo cargar la galería</h2>
+                <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+                <button type="button" class="retry-button">
+                    Reintentar
+                </button>
+            </section>
+        `;
+
+        root.querySelector(".retry-button").addEventListener(
+            "click",
+            () => {
+                void renderGallery(root, {
+                    backendUser,
+                    telegramUser,
+                    folderId,
+                    breadcrumbs,
+                    onNavigateFolder,
+                    onNavigateBreadcrumb,
+                });
+            }
+        );
+
+        return;
+    }
+
+    if (currentVersion !== renderVersion) return;
+
 
     root.innerHTML = `
         <section class="gallery-screen">
@@ -37,30 +98,60 @@ export function renderGallery(root, { backendUser, telegramUser }) {
             </header>
 
 
+            <nav
+                class="gallery-breadcrumbs"
+                aria-label="Ruta de navegación"
+            ></nav>
+
+
             <main class="gallery-content">
 
-                <section class="gallery-section">
+                <section
+                    class="gallery-section folders-section"
+                    data-folders-section
+                >
                     <div class="section-heading">
                         <div>
-                            <p class="eyebrow">TU BIBLIOTECA</p>
-                            <h2>Todo en su sitio</h2>
+                            <p class="eyebrow">ORGANIZA TU ESPACIO</p>
+                            <h2>Carpetas</h2>
                         </div>
                     </div>
 
-                    <div class="gallery-empty-state">
+                    <div
+                        class="folders-grid"
+                        data-folders-grid
+                    ></div>
+                </section>
 
-                        <div class="empty-state-icon">
-                            <span>✳</span>
+
+                <section
+                    class="gallery-section files-section"
+                    data-files-section
+                >
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">TUS ARCHIVOS</p>
+                            <h2>Recuerdos</h2>
                         </div>
-
-                        <h3>Tu espacio está preparado</h3>
-
-                        <p>
-                            Crea tu primera carpeta o sube una fotografía
-                            para empezar a construir tu galería.
-                        </p>
-
                     </div>
+
+                    <div
+                        class="files-grid"
+                        data-files-grid
+                    ></div>
+                </section>
+
+
+                <section
+                    class="gallery-empty-state"
+                    data-empty-state
+                    hidden
+                >
+                    <div class="empty-state-icon">✳</div>
+
+                    <h3 data-empty-title></h3>
+
+                    <p data-empty-description></p>
                 </section>
 
             </main>
@@ -78,7 +169,7 @@ export function renderGallery(root, { backendUser, telegramUser }) {
             </button>
 
 
-            <!-- Add menu backdrop -->
+            <!-- Backdrop -->
             <button
                 type="button"
                 class="add-menu-backdrop"
@@ -87,7 +178,7 @@ export function renderGallery(root, { backendUser, telegramUser }) {
             ></button>
 
 
-            <!-- Add menu -->
+            <!-- Bottom sheet -->
             <section
                 class="add-menu-sheet"
                 id="add-menu"
@@ -138,6 +229,13 @@ export function renderGallery(root, { backendUser, telegramUser }) {
         </section>
     `;
 
+    
+    const firstName =
+        backendUser?.first_name ||
+        telegramUser?.first_name ||
+        "amigo";
+
+    const photoUrl = telegramUser?.photo_url || null;
 
     const nameElement = root.querySelector("[data-first-name]");
     const photoElement = root.querySelector("[data-profile-photo]");
@@ -164,7 +262,115 @@ export function renderGallery(root, { backendUser, telegramUser }) {
     }
 
 
+    const breadcrumbsElement = root.querySelector(
+        ".gallery-breadcrumbs"
+    );
+
+    const rootCrumb = document.createElement("button");
+
+    rootCrumb.type = "button";
+    rootCrumb.className = "breadcrumb-item";
+
+    rootCrumb.textContent = "galería";
+
+    rootCrumb.addEventListener("click", () => {
+        void onNavigateBreadcrumb(-1);
+    });
+
+    breadcrumbsElement.appendChild(rootCrumb);
+
+    breadcrumbs.forEach((folder, index) => {
+        const separator = document.createElement("span");
+
+        separator.className = "breadcrumb-separator";
+        separator.textContent = "/";
+
+        const crumb = document.createElement("button");
+
+        crumb.type = "button";
+        crumb.className = "breadcrumb-item";
+
+        crumb.textContent = folder.name;
+
+        if (index === breadcrumbs.length - 1) {
+            crumb.classList.add("is-current");
+            crumb.disabled = true;
+        } else {
+            crumb.addEventListener("click", () => {
+                void onNavigateBreadcrumb(index);
+            });
+        }
+
+        breadcrumbsElement.append(separator, crumb);
+    });
+
+
+    const foldersSection = root.querySelector(
+        "[data-folders-section]"
+    );
+
+    const foldersGrid = root.querySelector(
+        "[data-folders-grid]"
+    );
+
+    if (contents.folders.length > 0) {
+        foldersGrid.appendChild(
+            renderFolderCards(contents.folders)
+        );
+    } else {
+        foldersSection.hidden = true;
+    }
+
+
+    const filesSection = root.querySelector(
+        "[data-files-section]"
+    );
+
+    const filesGrid = root.querySelector(
+        "[data-files-grid]"
+    );
+
+    if (contents.files.length > 0) {
+        filesGrid.appendChild(
+            renderFileCards(contents.files)
+        );
+    } else {
+        filesSection.hidden = true;
+    }
+
+
+    if (
+        contents.folders.length === 0 &&
+        contents.files.length === 0
+    ) {
+        const emptyState = root.querySelector(
+            "[data-empty-state]"
+        );
+
+        emptyState.hidden = false;
+
+        root.querySelector("[data-empty-title]").textContent =
+            folderId ? "carpeta está vacía" : "espacio está preparado";
+
+        root.querySelector("[data-empty-description]").textContent =
+            "crea una carpeta o sube una fotografía";
+    }
+
+
+    foldersGrid.addEventListener("click", (event) => {
+        const card = event.target.closest("[data-folder-id]");
+
+        if (!card) return;
+
+        void onNavigateFolder({
+            id: card.dataset.folderId,
+            name: card.dataset.folderName,
+        });
+    });
+
+
     const galleryScreen = root.querySelector(".gallery-screen");
+
     const addButton = root.querySelector(".add-button");
     const backdrop = root.querySelector(".add-menu-backdrop");
     const addMenu = root.querySelector(".add-menu-sheet");
@@ -174,8 +380,6 @@ export function renderGallery(root, { backendUser, telegramUser }) {
 
         addButton.setAttribute("aria-expanded", "true");
         addMenu.setAttribute("aria-hidden", "false");
-
-        root.querySelector(".add-menu-option")?.focus();
     }
 
     function closeAddMenu() {
@@ -186,32 +390,30 @@ export function renderGallery(root, { backendUser, telegramUser }) {
     }
 
     addButton.addEventListener("click", openAddMenu);
-
     backdrop.addEventListener("click", closeAddMenu);
-
 
     addMenu.querySelectorAll("[data-action]").forEach((button) => {
         button.addEventListener("click", () => {
             const action = button.dataset.action;
 
-            const message = action === "create-folder"
-                ? "La creación de carpetas será el siguiente paso."
-                : "La subida de archivos se conectará a continuación.";
-
             closeAddMenu();
+
+            const message = action === "create-folder"
+                ? "La creación de carpetas se conectará a continuación."
+                : "La subida de archivos se conectará a continuación.";
 
             showToast(message);
         });
     });
 
 
-    function handleEscape(event) {
-        if (event.key === "Escape") {
-            closeAddMenu();
-        }
-    }
+    filesGrid.addEventListener("click", (event) => {
+        const card = event.target.closest("[data-file-id]");
 
-    document.addEventListener("keydown", handleEscape);
+        if (!card) return;
+
+        showToast("El visor de archivos será el siguiente paso.");
+    });
 }
 
 

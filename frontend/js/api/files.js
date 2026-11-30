@@ -73,3 +73,10 @@ export async function getDownloadUrl(fileId) {
         `/files/${encodeURIComponent(fileId)}/download-url`
     );
 }
+
+
+export async function getFilePreviewUrl(fileId) {
+    return await apiRequest(
+        `/files/${encodeURIComponent(fileId)}/preview-url`
+    );
+}

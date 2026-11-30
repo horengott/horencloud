@@ -5,6 +5,7 @@ import { TELEGRAM_WEBAPP } from "./config.js";
 
 import { showOnboarding } from "./ui/onboarding.js";
 import { renderGallery } from "./ui/gallery.js";
+import { createGalleryNavigation } from "./ui/navigation.js";
 
 
 async function initializeApp() {
@@ -28,24 +29,37 @@ async function initializeApp() {
         const telegramUser =
             TELEGRAM_WEBAPP.initDataUnsafe?.user ?? null;
 
-        function openGallery() {
-            renderGallery(screenRoot, {
-                backendUser: user,
-                telegramUser,
-            });
-        }
+
+        const navigation = createGalleryNavigation(
+            screenRoot,
+            (navigationState) => {
+                return renderGallery(screenRoot, {
+                    backendUser: user,
+                    telegramUser,
+                    ...navigationState,
+                });
+            }
+        );
+
 
         const onboardingShown = showOnboarding(screenRoot, {
             userId: user.id,
-            onComplete: openGallery,
+
+            onComplete: () => {
+                void navigation.start();
+            },
         });
 
+
         if (!onboardingShown) {
-            openGallery();
+            await navigation.start();
         }
 
     } catch (error) {
-        console.error("horencloud initialization failed:", error);
+        console.error(
+            "horencloud initialization failed:",
+            error
+        );
 
         renderInitializationError(screenRoot, error);
     }
@@ -57,7 +71,7 @@ function renderInitializationError(root, error) {
         <section class="initialization-error">
             <div class="error-icon">!</div>
 
-            <h1>No se pudo iniciar Horen Cloud</h1>
+            <h1>no se ha podido iniciar horencloud</h1>
 
             <p data-error-message></p>
 
@@ -68,7 +82,7 @@ function renderInitializationError(root, error) {
     `;
 
     root.querySelector("[data-error-message]").textContent =
-        error.message || "error";
+        error.message || "ha ocurrido un error";
 
     root.querySelector(".retry-button").addEventListener(
         "click",

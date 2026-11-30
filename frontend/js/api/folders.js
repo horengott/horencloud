@@ -56,3 +56,17 @@ export async function deleteFolder(folderId) {
         }
     );
 }
+
+
+export async function listFolders(parentId = null) {
+    const params = new URLSearchParams();
+
+    if (parentId !== null) {
+        params.set("parent_id", parentId);
+    }
+
+    const query = params.toString();
+    const endpoint = query ? `/folders?${query}` : "/folders";
+
+    return await apiRequest(endpoint);
+}
