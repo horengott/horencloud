@@ -5,6 +5,7 @@ import { renderFileCards } from "./files.js";
 
 import { initializeAddMenu } from "./addMenu.js";
 import { showToast } from "./notifications.js";
+import { openImageViewer } from "./viewer.js";
 
 
 let renderVersion = 0;
@@ -50,7 +51,7 @@ export async function renderGallery(
                 </p>
 
                 <button type="button" class="retry-button">
-                    Reintentar
+                    reintentar
                 </button>
             </section>
         `;
@@ -109,7 +110,7 @@ export async function renderGallery(
 
             <nav
                 class="gallery-breadcrumbs"
-                aria-label="Ruta de navegación"
+                aria-label="ruta de navegación"
             ></nav>
 
 
@@ -166,7 +167,6 @@ export async function renderGallery(
             </main>
 
 
-            <!-- Floating add button -->
             <button
                 type="button"
                 class="add-button"
@@ -178,7 +178,6 @@ export async function renderGallery(
             </button>
 
 
-            <!-- Backdrop -->
             <button
                 type="button"
                 class="add-menu-backdrop"
@@ -187,7 +186,6 @@ export async function renderGallery(
             ></button>
 
 
-            <!-- Bottom sheet -->
             <section
                 class="add-menu-sheet"
                 id="add-menu"
@@ -242,7 +240,7 @@ export async function renderGallery(
     const firstName =
         backendUser?.first_name ||
         telegramUser?.first_name ||
-        "huy";
+        "";
 
     const photoUrl = telegramUser?.photo_url || null;
 
@@ -362,7 +360,7 @@ export async function renderGallery(
                 : "tu espacio está preparado";
 
         root.querySelector("[data-empty-description]").textContent =
-            "crea una carpeta o sube una fotografía para empezar";
+            "crea una carpeta o sube una foto para empezar";
     }
 
 
@@ -389,6 +387,24 @@ export async function renderGallery(
 
         if (!card) return;
 
-        showToast("viewer de archivos será el siguiente paso");
+        const file = contents.files.find(
+            item => item.id === card.dataset.fileId
+        );
+
+        if (!file) return;
+
+        if (file.mime_type?.startsWith("image/")) {
+            openImageViewer({
+                files: contents.files,
+                initialFileId: file.id,
+                canGoBack: Boolean(folderId),
+            });
+
+            return;
+        }
+
+        showToast(
+            "la previsualización de este formato estará disponible próximamente"
+        );
     });
 }
