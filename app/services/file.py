@@ -12,6 +12,7 @@ from app.repositories import pending_upload as pending_upload_repo
 from app.repositories import file as file_repo
 
 from app.storage.r2 import generate_download_url
+from app.storage.r2 import generate_preview_url
 
 from app.schemas.file import UploadRequest
 from app.storage.r2 import (
@@ -187,5 +188,31 @@ async def create_file_download_url(
         filename=file.name,
         content_type=file.mime_type,
         expires_in=600,
+    )
+
+
+async def create_file_preview_url(db, current_user, file_id):
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
+
+    if file is None:
+        raise HTTPException(
+            status_code=404,
+            detail="File not found",
+        )
+
+    if not file.mime_type.startswith("image/"):
+        raise HTTPException(
+            status_code=415,
+            detail="preview is only available for images",
+        )
+
+    return generate_preview_url(
+        object_key=file.object_key,
+        content_type=file.mime_type,
+        expires_in=3600,
     )
 

@@ -124,3 +124,24 @@ async def check_bucket_connection() -> bool:
     )
 
     return True
+
+
+def generate_preview_url(
+    object_key: str,
+    content_type: str,
+    expires_in: int = 3600,
+) -> str:
+    """
+    generates presigned url for displaying image inline
+    """
+
+    return s3_client.generate_presigned_url(
+        ClientMethod="get_object",
+        Params={
+            "Bucket": settings.BUCKET_NAME,
+            "Key": object_key,
+            "ResponseContentType": content_type,
+            "ResponseContentDisposition": "inline",
+        },
+        ExpiresIn=expires_in,
+    )
