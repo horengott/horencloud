@@ -1,6 +1,12 @@
 import { authenticateTelegram } from "./api/auth.js";
 import { getCurrentUser } from "./api/users.js";
 
+import {
+    uploadFile,
+    downloadFile,
+    listFiles
+} from "./api/files.js";
+
 async function initializeApp() {
     try {
         console.log("app iniciando");
@@ -14,9 +20,84 @@ async function initializeApp() {
         console.log("backend conectado");
         console.log("nash user:", user);
 
+        initializeFileTest();
+
     } catch (error) {
         console.error("error", error);
     }
 }
+
+
+function initializeFileTest() {
+    const fileInput = document.querySelector("#upload-file-input");
+    const uploadButton = document.querySelector("#upload-file-button");
+    const downloadButton = document.querySelector("#download-file-button");
+    const status = document.querySelector("#upload-status");
+
+    let selectedFile = null;
+    let lastUploadedFileId = null;
+
+    fileInput.addEventListener("change", () => {
+        selectedFile = fileInput.files[0] ?? null;
+
+        uploadButton.disabled = !selectedFile;
+
+        if (selectedFile) {
+            status.textContent = `selected: ${selectedFile.name}`;
+        }
+    });
+
+    uploadButton.addEventListener("click", async () => {
+        if (!selectedFile) return;
+
+        uploadButton.disabled = true;
+        status.textContent = "uploading...";
+
+        try {
+            const savedFile = await uploadFile(selectedFile);
+
+            lastUploadedFileId = savedFile.id;
+
+            console.log("uploaded file:", savedFile);
+
+            status.textContent = `upload successful: ${savedFile.name}`;
+
+            downloadButton.disabled = false;
+
+            const files = await listFiles(savedFile.folder_id);
+
+            console.log("files in this folder:", files);
+
+        } catch (error) {
+            console.error("upload error:", error);
+
+            status.textContent = `upload failed: ${error.message}`;
+
+            if (error.uploadId) {
+                console.error("pending upload ID:", error.uploadId);
+            }
+
+        } finally {
+            uploadButton.disabled = !selectedFile;
+        }
+    });
+
+    downloadButton.addEventListener("click", async () => {
+        if (!lastUploadedFileId) return;
+
+        try {
+            status.textContent = "downloading...";
+
+            await downloadFile(lastUploadedFileId);
+
+            status.textContent = "download started";
+
+        } catch (error) {
+            console.error("download error:", error);
+            status.textContent = `download failed: ${error.message}`;
+        }
+    });
+}
+
 
 initializeApp();
