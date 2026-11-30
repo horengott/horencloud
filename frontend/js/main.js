@@ -1,11 +1,9 @@
 import { authenticateTelegram } from "./api/auth.js";
 import { getCurrentUser } from "./api/users.js";
 
-import {
-    uploadFile,
-    downloadFile,
-    listFiles
-} from "./api/files.js";
+import { listFiles } from "./api/files.js";
+import { uploadFile } from "./services/upload.js";
+import { downloadFile } from "./services/download.js";
 
 async function initializeApp() {
     try {
