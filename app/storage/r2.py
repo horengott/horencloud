@@ -5,6 +5,8 @@ from botocore.config import Config
 
 from app.core.config import settings
 
+from urllib.parse import quote
+
 
 s3_client = boto3.client(
     service_name="s3",
@@ -44,21 +46,33 @@ def generate_upload_url(
 
 def generate_download_url(
     object_key: str,
-    filename: str,
-    content_type: str,
+    file_name: str,
     expires_in: int = 600,
 ) -> str:
-    from urllib.parse import quote
+    safe_name = (
+        file_name
+        .replace("\r", "")
+        .replace("\n", "")
+        .replace("/", "_")
+        .replace("\\", "_")
+    )
+
+    ascii_name = safe_name.encode("ascii", "ignore").decode("ascii")
+    ascii_name = ascii_name.replace('"', "'") or "download"
+
+    encoded_name = quote(safe_name, safe="")
+
+    content_disposition = (
+        f'attachment; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{encoded_name}"
+    )
 
     return s3_client.generate_presigned_url(
         ClientMethod="get_object",
         Params={
             "Bucket": settings.BUCKET_NAME,
             "Key": object_key,
-            "ResponseContentDisposition": (
-                f"attachment; filename*=UTF-8''{quote(filename)}"
-            ),
-            "ResponseContentType": content_type,
+            "ResponseContentDisposition": content_disposition,
         },
         ExpiresIn=expires_in,
     )

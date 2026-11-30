@@ -88,9 +88,13 @@ function initializeFileTest() {
         try {
             status.textContent = "downloading...";
 
-            await downloadFile(lastUploadedFileId);
+            const result = await downloadFile(lastUploadedFileId);
 
-            status.textContent = "download started";
+            if (result.accepted) {
+                status.textContent = "Telegram accepted the download request.";
+            } else {
+                status.textContent = "Download cancelled.";
+            }
 
         } catch (error) {
             console.error("download error:", error);

@@ -1,4 +1,5 @@
 import { apiRequest } from "./client.js";
+import { TELEGRAM_WEBAPP } from "../config.js";
 
 const JSON_HEADERS = {
     "Content-Type": "application/json",
@@ -124,35 +125,35 @@ export async function uploadFile(file, folderId = null) {
 export async function downloadFile(fileId) {
     const file = await getFile(fileId);
 
-    const downloadData = await getDownloadUrl(fileId);
+    const { download_url: downloadUrl } = await getDownloadUrl(fileId);
 
-    const response = await fetch(downloadData.download_url);
+    if (!downloadUrl) {
+        throw new Error("backend didnt return a download url");
+    }
 
-    if (!response.ok) {
+    if (typeof TELEGRAM_WEBAPP.downloadFile !== "function") {
         throw new Error(
-            `file download failed: ${response.status}`
+            "telegram native download api isnt available"
         );
     }
 
-    const blob = await response.blob();
-
-    const objectUrl = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = objectUrl;
-    link.download = file.name;
-    link.style.display = "none";
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    window.setTimeout(() => {
-        URL.revokeObjectURL(objectUrl);
-    }, 60_000);
-
-    return file;
+    return new Promise((resolve, reject) => {
+        try {
+            TELEGRAM_WEBAPP.downloadFile(
+                {
+                    url: downloadUrl,
+                    file_name: file.name,
+                },
+                (accepted) => {
+                    resolve({
+                        accepted,
+                        file,
+                    });
+                }
+            );
+        } catch (error) {
+            reject(error);
+        }
+    });
 }
+
