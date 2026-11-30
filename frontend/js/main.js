@@ -7,7 +7,7 @@ async function initializeApp() {
 
         await authenticateTelegram();
 
-        console.log("Autenticación correcta");
+        console.log("autenticacion correcta");
 
         const user = await getCurrentUser();
 
