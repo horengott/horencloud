@@ -524,13 +524,11 @@ export function openImageViewer({
                 start: remainingPoint,
                 time: Date.now(),
                 hadMultiplePointers: true,
-
                 startX: translateX,
                 startY: translateY,
             };
 
             pinch = null;
-
             return;
         }
 
@@ -551,10 +549,23 @@ export function openImageViewer({
             elapsed < 400 &&
             !gesture.hadMultiplePointers;
 
+        const wasDismissSwipe =
+            scale === MIN_ZOOM &&
+            !gesture.hadMultiplePointers &&
+            deltaY > 100 &&
+            deltaY > Math.abs(deltaX) * 1.3;
+
         const wasHorizontalSwipe =
             Math.abs(deltaX) > SWIPE_THRESHOLD &&
             Math.abs(deltaX) > Math.abs(deltaY) * 1.3 &&
             !gesture.hadMultiplePointers;
+
+        if (wasDismissSwipe) {
+            closeViewer();
+            gesture = null;
+            lastTap = null;
+            return;
+        }
 
         if (wasTap) {
             const now = Date.now();
