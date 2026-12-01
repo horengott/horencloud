@@ -10,6 +10,7 @@ import { initializeSelection } from "./selection.js";
 import { showToast } from "./notifications.js";
 import { openImageViewer } from "./viewer.js";
 
+import { openMovePicker } from "./movePicker.js";
 
 let renderVersion = 0;
 
@@ -445,7 +446,7 @@ export async function renderGallery(
                 : "Tu espacio está preparado";
 
         root.querySelector("[data-empty-description]").textContent =
-            "Crea una carpeta o sube una fotografía para empezar.";
+            "crea una carpeta o sube una foto para empezar";
     }
 
 
@@ -453,9 +454,10 @@ export async function renderGallery(
         resolveItem: resolveCardItem,
 
         onMove: async (items) => {
-            showToast(
-                `${items.length} elemento(s) seleccionado(s) para mover.`
-            );
+            openMovePicker({
+            items,
+            onMoved: onRefresh,
+            });
         },
 
         onDelete: async (items) => {
@@ -474,13 +476,28 @@ export async function renderGallery(
         },
 
         onAction: async (action, item) => {
-            const messages = {
-                move: `Mover "${item.name}" estará disponible en el siguiente paso.`,
-                edit: `Editar "${item.name}" estará disponible en el siguiente paso.`,
-                delete: `Eliminar "${item.name}" estará disponible en el siguiente paso.`,
-            };
+            if (action === "move") {
+                openMovePicker({
+                    items: [item],
+                    onMoved: onRefresh,
+                });
 
-            showToast(messages[action] || "Acción no disponible.");
+                return;
+            }
+
+            if (action === "edit") {
+                showToast(
+                    `Editar "${item.name}" estará disponible en el siguiente paso.`
+                );
+
+                return;
+            }
+
+            if (action === "delete") {
+                showToast(
+                    `Eliminar "${item.name}" estará disponible en el siguiente paso.`
+                );
+            }
         },
     });
 
