@@ -83,6 +83,8 @@ export function initializeSelection(
 
 
     function enter(item) {
+        if (busy) return;
+
         active = true;
         selected.clear();
 
@@ -117,6 +119,14 @@ export function initializeSelection(
     }
 
 
+    function clear() {
+        active = false;
+        selected.clear();
+
+        updateUI();
+    }
+
+
     function handleCardClick(event) {
         if (!active) return;
 
@@ -142,7 +152,7 @@ export function initializeSelection(
     );
 
 
-    async function executeAction(button, callback) {
+    async function executeAction(callback) {
         if (busy || selected.size === 0) return;
 
         busy = true;
@@ -161,12 +171,12 @@ export function initializeSelection(
 
 
     moveButton.addEventListener("click", () => {
-        void executeAction(moveButton, onMove);
+        void executeAction(onMove);
     });
 
 
     deleteButton.addEventListener("click", () => {
-        void executeAction(deleteButton, onDelete);
+        void executeAction(onDelete);
     });
 
 
@@ -180,6 +190,7 @@ export function initializeSelection(
         enter,
         toggle,
         exit,
+        clear,
 
         get active() {
             return active;

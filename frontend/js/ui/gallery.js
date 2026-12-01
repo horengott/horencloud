@@ -12,6 +12,9 @@ import { openImageViewer } from "./viewer.js";
 
 import { openMovePicker } from "./movePicker.js";
 
+import { openFolderEditor } from "./folderEditor.js";
+import { openDeleteConfirmation } from "./deleteConfirmation.js";
+
 let renderVersion = 0;
 
 
@@ -449,25 +452,30 @@ export async function renderGallery(
             "crea una carpeta o sube una foto para empezar";
     }
 
-
+    
     const selection = initializeSelection(galleryScreen, {
         resolveItem: resolveCardItem,
 
         onMove: async (items) => {
             openMovePicker({
-            items,
-            onMoved: onRefresh,
+                items,
+                onMoved: onRefresh,
             });
         },
 
         onDelete: async (items) => {
-            showToast(
-                `${items.length} elemento(s) seleccionado(s) para eliminar.`
-            );
+            openDeleteConfirmation({
+                items,
+
+                onDeleted: async () => {
+                    selection.clear();
+                    await onRefresh();
+                },
+            });
         },
     });
 
-
+    
     initializeContextMenu(galleryScreen, {
         resolveItem: resolveCardItem,
 
@@ -485,18 +493,20 @@ export async function renderGallery(
                 return;
             }
 
-            if (action === "edit") {
-                showToast(
-                    `Editar "${item.name}" estará disponible en el siguiente paso.`
-                );
+            if (action === "edit" && item.type === "folder") {
+                openFolderEditor({
+                    folder: item,
+                    onSaved: onRefresh,
+                });
 
                 return;
             }
 
             if (action === "delete") {
-                showToast(
-                    `Eliminar "${item.name}" estará disponible en el siguiente paso.`
-                );
+                openDeleteConfirmation({
+                    items: [item],
+                    onDeleted: onRefresh,
+                });
             }
         },
     });

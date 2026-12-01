@@ -2589,3 +2589,569 @@ body.viewer-open .add-button {
         border-right: 1px solid var(--hc-border);
     }
 }
+
+/* =========================================
+   SHARED MODAL BACKDROP
+========================================= */
+
+.folder-editor-backdrop,
+.delete-confirmation-backdrop {
+    position: fixed;
+    inset: 0;
+
+    z-index: 700;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+
+    padding: 14px;
+
+    background: rgba(0, 0, 0, 0.76);
+
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+
+.folder-editor-backdrop[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================
+   FOLDER EDITOR
+========================================= */
+
+.folder-editor-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: min(88vh, 760px);
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 27px;
+
+    background: #151A12;
+
+    animation: hc-dialog-in 250ms ease;
+}
+
+.folder-editor-handle {
+    width: 38px;
+    height: 4px;
+
+    flex: 0 0 4px;
+
+    margin: 14px auto 20px;
+
+    border-radius: 10px;
+
+    background: rgba(255, 255, 255, 0.23);
+}
+
+.folder-editor-form-view,
+.folder-cover-picker-view {
+    min-height: 0;
+    overflow-y: auto;
+
+    padding: 0 22px 24px;
+}
+
+.folder-editor-form-view[hidden],
+.folder-cover-picker-view[hidden] {
+    display: none !important;
+}
+
+.folder-editor-header,
+.folder-cover-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 15px;
+
+    margin-bottom: 25px;
+}
+
+.folder-editor-header h2,
+.folder-cover-picker-header h2 {
+    margin: 7px 0 0;
+
+    font-size: 24px;
+    font-weight: 750;
+
+    letter-spacing: -0.04em;
+}
+
+.folder-editor-close,
+.folder-cover-picker-back {
+    width: 43px;
+    height: 43px;
+
+    flex: 0 0 43px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 50%;
+
+    background: var(--hc-surface);
+    color: var(--hc-text);
+
+    font-size: 26px;
+    font-weight: 300;
+
+    cursor: pointer;
+}
+
+.folder-editor-form label {
+    display: block;
+
+    margin-bottom: 9px;
+
+    color: var(--hc-text-secondary);
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.folder-editor-form input {
+    width: 100%;
+    min-height: 53px;
+
+    padding: 0 15px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 13px;
+
+    outline: none;
+
+    background: #20271A;
+    color: var(--hc-text);
+
+    font-size: 15px;
+}
+
+.folder-editor-form input:focus {
+    border-color: var(--hc-primary);
+}
+
+.folder-cover-heading {
+    margin: 28px 0 14px;
+}
+
+.folder-cover-heading h3 {
+    margin: 6px 0 0;
+
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.folder-cover-preview {
+    position: relative;
+
+    width: 100%;
+    aspect-ratio: 16 / 8;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 16px;
+
+    background: var(--hc-surface);
+}
+
+.folder-cover-image {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+}
+
+.folder-cover-image[hidden] {
+    display: none !important;
+}
+
+.folder-cover-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    color: var(--hc-text-secondary);
+}
+
+.folder-cover-placeholder[hidden] {
+    display: none !important;
+}
+
+.folder-cover-placeholder span {
+    color: var(--hc-primary);
+    font-size: 45px;
+}
+
+.folder-cover-placeholder small {
+    font-size: 11px;
+}
+
+.folder-cover-selected-name {
+    min-height: 17px;
+
+    margin: 9px 0;
+
+    overflow-wrap: anywhere;
+
+    color: var(--hc-text-secondary);
+    font-size: 11px;
+}
+
+.folder-cover-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.folder-cover-actions button {
+    min-height: 43px;
+
+    padding: 0 15px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 100px;
+
+    background: var(--hc-surface-light);
+    color: var(--hc-text);
+
+    font-size: 12px;
+    font-weight: 650;
+
+    cursor: pointer;
+}
+
+.folder-cover-actions .folder-cover-select {
+    flex: 1;
+
+    border: 0;
+
+    background: var(--hc-primary);
+    color: #111609;
+}
+
+.folder-editor-error {
+    margin: 13px 0 0;
+
+    color: #FF8585;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.folder-editor-error[hidden] {
+    display: none !important;
+}
+
+.folder-editor-actions {
+    display: flex;
+    gap: 10px;
+
+    margin-top: 25px;
+}
+
+.folder-editor-actions button {
+    min-height: 49px;
+
+    flex: 1;
+
+    border: 0;
+    border-radius: 100px;
+
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+}
+
+.folder-editor-cancel {
+    background: #252C21;
+    color: var(--hc-text);
+}
+
+.folder-editor-save {
+    background: var(--hc-primary);
+    color: #111609;
+}
+
+.folder-editor-save:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+
+/* Cover picker breadcrumbs */
+
+.folder-cover-picker-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 20px;
+
+    overflow-x: auto;
+    white-space: nowrap;
+
+    scrollbar-width: none;
+}
+
+.folder-cover-picker-breadcrumbs::-webkit-scrollbar {
+    display: none;
+}
+
+.folder-cover-crumb {
+    flex: 0 0 auto;
+
+    padding: 5px 0;
+
+    border: 0;
+    background: transparent;
+
+    color: var(--hc-text-secondary);
+
+    font-size: 12px;
+
+    cursor: pointer;
+}
+
+.folder-cover-crumb.is-current {
+    color: var(--hc-primary);
+}
+
+.folder-cover-separator {
+    color: var(--hc-text-muted);
+}
+
+
+/* Cover picker rows */
+
+.folder-cover-picker-content {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.folder-cover-folder-option,
+.folder-cover-image-option {
+    width: 100%;
+    min-height: 64px;
+
+    padding: 9px 12px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 14px;
+
+    background: var(--hc-surface);
+    color: var(--hc-text);
+
+    text-align: left;
+    cursor: pointer;
+}
+
+.folder-cover-folder-option > span:first-child {
+    color: var(--hc-primary);
+    font-size: 29px;
+}
+
+.folder-cover-folder-option strong,
+.folder-cover-image-option > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+
+    overflow: hidden;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folder-cover-folder-option > span:last-child,
+.folder-cover-image-option > span:last-child {
+    color: var(--hc-text-muted);
+    font-size: 23px;
+}
+
+.folder-cover-image-option img {
+    width: 48px;
+    height: 48px;
+
+    flex: 0 0 48px;
+
+    object-fit: cover;
+
+    border-radius: 9px;
+}
+
+.folder-cover-picker-loading,
+.folder-cover-picker-empty {
+    padding: 22px 10px;
+
+    color: var(--hc-text-secondary);
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    text-align: center;
+}
+
+.delete-confirmation-backdrop {
+    z-index: 750;
+
+    align-items: center;
+}
+
+.delete-confirmation-dialog {
+    width: 100%;
+    max-width: 430px;
+
+    padding: 27px 23px 22px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 25px;
+
+    background: #171B14;
+
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
+
+    animation: hc-dialog-in 220ms ease;
+}
+
+.delete-warning-icon {
+    width: 48px;
+    height: 48px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    margin-bottom: 20px;
+
+    border-radius: 15px;
+
+    background: rgba(255, 80, 80, 0.12);
+    color: #FF7777;
+
+    font-size: 24px;
+    font-weight: 750;
+}
+
+.delete-confirmation-dialog h2 {
+    margin: 8px 0 10px;
+
+    color: var(--hc-text);
+
+    font-size: 24px;
+    font-weight: 750;
+
+    letter-spacing: -0.04em;
+}
+
+.delete-confirmation-dialog > p {
+    color: var(--hc-text-secondary);
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.delete-confirmation-summary {
+    margin-top: 18px;
+    padding: 14px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 14px;
+
+    background: var(--hc-surface);
+
+    color: var(--hc-text);
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.delete-recursive-warning {
+    margin: 10px 0 0;
+
+    color: #FF9B91;
+
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.55;
+}
+
+.delete-confirmation-error {
+    color: #FF8585;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.delete-confirmation-error[hidden] {
+    display: none !important;
+}
+
+.delete-confirmation-actions {
+    margin-top: 24px;
+
+    display: flex;
+    gap: 10px;
+}
+
+.delete-confirmation-actions button {
+    min-height: 49px;
+
+    flex: 1;
+
+    border: 0;
+    border-radius: 100px;
+
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+}
+
+.delete-cancel-button {
+    background: #282E24;
+    color: var(--hc-text);
+}
+
+.delete-confirm-button {
+    background: #EF625D;
+    color: #FFFFFF;
+}
+
+.delete-confirmation-actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+@media (min-width: 700px) {
+    .folder-editor-backdrop {
+        align-items: center;
+    }
+
+    .folder-editor-sheet {
+        border-radius: 27px;
+    }
+}
