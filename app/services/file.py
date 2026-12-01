@@ -107,7 +107,7 @@ async def confirm_file_upload(
     if pending_upload is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Pending upload not found",
+            detail="pending upload not found",
         )
 
     try:
@@ -119,12 +119,12 @@ async def confirm_file_upload(
         if error_code in {"404", "NoSuchKey", "NotFound"}:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The file has not been uploaded to storage yet",
+                detail="file hasnt been uploaded to storage",
             )
 
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Could not verify the uploaded file in storage",
+            detail="cant verify the uploaded file in storage",
         )
 
     actual_size = metadata.get("ContentLength")
@@ -136,7 +136,7 @@ async def confirm_file_upload(
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file size does not match the declared size",
+            detail="uploaded file size doesnt match the declared size",
         )
 
     if actual_content_type != pending_upload.content_type:
@@ -145,7 +145,7 @@ async def confirm_file_upload(
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file content type does not match",
+            detail="uploaded file content type doesnt match",
         )
 
     file = File(
@@ -180,7 +180,7 @@ async def create_file_download_url(
     if file is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
+            detail="file not found",
         )
 
     return generate_download_url(
@@ -201,7 +201,7 @@ async def create_file_preview_url(db, current_user, file_id):
     if file is None:
         raise HTTPException(
             status_code=404,
-            detail="File not found",
+            detail="file not found",
         )
 
     if not file.mime_type.startswith("image/"):
@@ -215,4 +215,36 @@ async def create_file_preview_url(db, current_user, file_id):
         content_type=file.mime_type,
         expires_in=3600,
     )
+
+async def delete_user_file(
+    db: AsyncSession,
+    current_user: User,
+    file_id: UUID,
+) -> None:
+    """
+    delete object from r2 and then remove it from db
+    """
+
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
+
+    if file is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="file not found",
+        )
+
+    try:
+        await delete_object(file.object_key)
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="cant delete file from storage",
+        ) from exc
+
+    await file_repo.delete_file(db, file)
 

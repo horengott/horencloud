@@ -10,7 +10,7 @@ from app.repositories import file as file_repo
 from app.repositories import folder as folder_repo
 from app.schemas.file import FileRead, FileUpdate, UploadRequest, UploadResponse, ConfirmUploadRequest
 
-from app.services.file import request_file_upload, confirm_file_upload, create_file_download_url, create_file_preview_url
+from app.services.file import request_file_upload, confirm_file_upload, create_file_download_url, create_file_preview_url, delete_user_file
 
 
 router = APIRouter(prefix="/files", tags=["Files"])
@@ -94,16 +94,11 @@ async def remove_file(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    file = await file_repo.get_file(
+    await delete_user_file(
         db,
+        current_user,
         file_id,
-        current_user.id,
     )
-
-    if file is None:
-        raise HTTPException(status_code=404, detail="File not found")
-
-    await file_repo.delete_file(db, file)
 
 
 @router.post("/upload-url", response_model=UploadResponse)

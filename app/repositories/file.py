@@ -17,6 +17,7 @@ async def get_file(
             File.user_id == user_id,
         )
     )
+
     return result.scalar_one_or_none()
 
 
@@ -33,6 +34,25 @@ async def get_files(
         )
         .order_by(File.created_at.desc())
     )
+
+    return list(result.scalars().all())
+
+
+async def get_files_in_folders(
+    db: AsyncSession,
+    user_id: UUID,
+    folder_ids: list[UUID],
+) -> list[File]:
+    if not folder_ids:
+        return []
+
+    result = await db.execute(
+        select(File).where(
+            File.user_id == user_id,
+            File.folder_id.in_(folder_ids),
+        )
+    )
+
     return list(result.scalars().all())
 
 
