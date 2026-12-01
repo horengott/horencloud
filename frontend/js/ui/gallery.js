@@ -4,6 +4,9 @@ import { renderFolderCards } from "./folders.js";
 import { renderFileCards } from "./files.js";
 
 import { initializeAddMenu } from "./addMenu.js";
+import { initializeContextMenu } from "./contextMenu.js";
+import { initializeSelection } from "./selection.js";
+
 import { showToast } from "./notifications.js";
 import { openImageViewer } from "./viewer.js";
 
@@ -28,7 +31,7 @@ export async function renderGallery(
     root.innerHTML = `
         <section class="gallery-loading">
             <span class="loading-indicator"></span>
-            <p>preparando tu galería...</p>
+            <p>Preparando tu galería...</p>
         </section>
     `;
 
@@ -38,20 +41,20 @@ export async function renderGallery(
         contents = await loadGalleryContents(folderId);
 
     } catch (error) {
-        console.error("cant load gallery:", error);
+        console.error("Could not load gallery:", error);
 
         if (currentVersion !== renderVersion) return;
 
         root.innerHTML = `
             <section class="gallery-loading">
-                <h2>no se ha podido cargar la galería</h2>
+                <h2>No se pudo cargar la galería</h2>
 
                 <p>
-                    comprueba tu conexión e inténtalo de nuevo
+                    Comprueba tu conexión e inténtalo de nuevo.
                 </p>
 
                 <button type="button" class="retry-button">
-                    reintentar
+                    Reintentar
                 </button>
             </section>
         `;
@@ -110,7 +113,7 @@ export async function renderGallery(
 
             <nav
                 class="gallery-breadcrumbs"
-                aria-label="ruta de navegación"
+                aria-label="Ruta de navegación"
             ></nav>
 
 
@@ -167,6 +170,7 @@ export async function renderGallery(
             </main>
 
 
+            <!-- Floating add button -->
             <button
                 type="button"
                 class="add-button"
@@ -178,6 +182,52 @@ export async function renderGallery(
             </button>
 
 
+            <!-- Selection toolbar -->
+            <div class="selection-toolbar" hidden>
+
+                <div class="selection-toolbar-heading">
+                    <span class="selection-count">
+                        0 seleccionados
+                    </span>
+                </div>
+
+                <div class="selection-toolbar-actions">
+
+                    <button
+                        type="button"
+                        class="selection-action-button"
+                        data-selection-action="move"
+                        disabled
+                    >
+                        <span>↗</span>
+                        <span>Mover</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="selection-action-button is-destructive"
+                        data-selection-action="delete"
+                        disabled
+                    >
+                        <span>⌫</span>
+                        <span>Eliminar</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="selection-cancel-button"
+                        data-selection-action="cancel"
+                        aria-label="Cancelar selección"
+                    >
+                        ×
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Add menu backdrop -->
             <button
                 type="button"
                 class="add-menu-backdrop"
@@ -186,6 +236,7 @@ export async function renderGallery(
             ></button>
 
 
+            <!-- Add menu -->
             <section
                 class="add-menu-sheet"
                 id="add-menu"
@@ -237,10 +288,12 @@ export async function renderGallery(
     `;
 
 
+    const galleryScreen = root.querySelector(".gallery-screen");
+
     const firstName =
         backendUser?.first_name ||
         telegramUser?.first_name ||
-        "";
+        "amigo";
 
     const photoUrl = telegramUser?.photo_url || null;
 
@@ -266,6 +319,35 @@ export async function renderGallery(
             photoElement.hidden = true;
             initialElement.hidden = false;
         });
+    }
+
+
+    function resolveCardItem(card) {
+        const folderIdFromCard = card.dataset.folderId;
+
+        if (folderIdFromCard) {
+            const folder = contents.folders.find(
+                item => item.id === folderIdFromCard
+            );
+
+            return folder
+                ? { ...folder, type: "folder" }
+                : null;
+        }
+
+        const fileIdFromCard = card.dataset.fileId;
+
+        if (fileIdFromCard) {
+            const file = contents.files.find(
+                item => item.id === fileIdFromCard
+            );
+
+            return file
+                ? { ...file, type: "file" }
+                : null;
+        }
+
+        return null;
     }
 
 
@@ -300,6 +382,7 @@ export async function renderGallery(
         if (index === breadcrumbs.length - 1) {
             crumb.classList.add("is-current");
             crumb.disabled = true;
+
         } else {
             crumb.addEventListener("click", () => {
                 void onNavigateBreadcrumb(index);
@@ -322,6 +405,7 @@ export async function renderGallery(
         foldersGrid.appendChild(
             renderFolderCards(contents.folders)
         );
+
     } else {
         foldersSection.hidden = true;
     }
@@ -339,6 +423,7 @@ export async function renderGallery(
         filesGrid.appendChild(
             renderFileCards(contents.files)
         );
+
     } else {
         filesSection.hidden = true;
     }
@@ -356,12 +441,48 @@ export async function renderGallery(
 
         root.querySelector("[data-empty-title]").textContent =
             folderId
-                ? "esta carpeta está vacía"
-                : "tu espacio está preparado";
+                ? "Esta carpeta está vacía"
+                : "Tu espacio está preparado";
 
         root.querySelector("[data-empty-description]").textContent =
-            "crea una carpeta o sube una foto para empezar";
+            "Crea una carpeta o sube una fotografía para empezar.";
     }
+
+
+    const selection = initializeSelection(galleryScreen, {
+        resolveItem: resolveCardItem,
+
+        onMove: async (items) => {
+            showToast(
+                `${items.length} elemento(s) seleccionado(s) para mover.`
+            );
+        },
+
+        onDelete: async (items) => {
+            showToast(
+                `${items.length} elemento(s) seleccionado(s) para eliminar.`
+            );
+        },
+    });
+
+
+    initializeContextMenu(galleryScreen, {
+        resolveItem: resolveCardItem,
+
+        onSelect: (item) => {
+            selection.enter(item);
+        },
+
+        onAction: async (action, item) => {
+            const messages = {
+                move: `Mover "${item.name}" estará disponible en el siguiente paso.`,
+                edit: `Editar "${item.name}" estará disponible en el siguiente paso.`,
+                delete: `Eliminar "${item.name}" estará disponible en el siguiente paso.`,
+            };
+
+            showToast(messages[action] || "Acción no disponible.");
+        },
+    });
 
 
     foldersGrid.addEventListener("click", (event) => {
@@ -404,7 +525,7 @@ export async function renderGallery(
         }
 
         showToast(
-            "la previsualización de este formato estará disponible próximamente"
+            "La previsualización de este formato estará disponible próximamente."
         );
     });
 }
