@@ -7,6 +7,8 @@ import { showOnboarding } from "./ui/onboarding.js";
 import { renderGallery } from "./ui/gallery.js";
 import { createGalleryNavigation } from "./ui/navigation.js";
 
+import { invalidateGalleryCache } from "./services/gallery.js";
+
 
 async function initializeApp() {
     const screenRoot = document.querySelector("#screen-root");
@@ -29,21 +31,22 @@ async function initializeApp() {
         const telegramUser =
             TELEGRAM_WEBAPP.initDataUnsafe?.user ?? null;
 
-
         const navigation = createGalleryNavigation(
             screenRoot,
             (navigationState) => {
-        return renderGallery(screenRoot, {
-            backendUser: user,
-            telegramUser,
+                return renderGallery(screenRoot, {
+                    backendUser: user,
+                    telegramUser,
 
-            ...navigationState,
+                    ...navigationState,
 
-            onRefresh: () => navigation.refresh(),
-        });
-    }
-);
-
+                    onRefresh: () => {
+                        invalidateGalleryCache();
+                        return navigation.refresh();
+                    },
+                });
+            }
+        );
 
         const onboardingShown = showOnboarding(screenRoot, {
             userId: user.id,
@@ -52,7 +55,6 @@ async function initializeApp() {
                 void navigation.start();
             },
         });
-
 
         if (!onboardingShown) {
             await navigation.start();

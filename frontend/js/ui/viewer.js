@@ -1,14 +1,13 @@
-import { getFilePreviewUrl } from "../api/files.js";
+import { getCachedPreviewUrl } from "../services/gallery.js";
 import { downloadFile } from "../services/download.js";
 import { showToast } from "./notifications.js";
 import { TELEGRAM_WEBAPP } from "../config.js";
-
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const DOUBLE_TAP_INTERVAL = 320;
 const SWIPE_THRESHOLD = 65;
-
+const MAX_PRELOAD_SIZE = 8 * 1024 * 1024;
 
 export function openImageViewer({
     files,
@@ -24,11 +23,10 @@ export function openImageViewer({
     );
 
     if (initialIndex === -1) {
-        showToast("no se ha encontrado la foto");
+        showToast("no se ha encontrado foto");
         return;
     }
 
-    
     let currentIndex = initialIndex;
 
     let scale = 1;
@@ -36,6 +34,7 @@ export function openImageViewer({
     let translateY = 0;
 
     const pointers = new Map();
+    const preloadedImages = new Map();
 
     let gesture = null;
     let pinch = null;
@@ -43,9 +42,10 @@ export function openImageViewer({
 
     let loadVersion = 0;
     let isClosed = false;
+    let retryingImage = false;
+    let activeImageUrl = null;
 
     const previousBodyOverflow = document.body.style.overflow;
-
 
     const overlay = document.createElement("section");
 
@@ -56,7 +56,6 @@ export function openImageViewer({
 
     overlay.innerHTML = `
         <header class="viewer-header">
-
             <button
                 type="button"
                 class="viewer-close-button viewer-control"
@@ -77,25 +76,22 @@ export function openImageViewer({
             >
                 1×
             </button>
-
         </header>
-
 
         <main
             class="viewer-viewport"
             tabindex="0"
-            aria-label="acerca la foto y mueve"
+            aria-label="acerca foto y mueve"
         >
-
             <div class="viewer-loading">
                 <span class="loading-indicator"></span>
             </div>
 
             <div class="viewer-error" hidden>
-                <p>no se ha podido cargar la foto</p>
+                <p>no se ha podido cargar foto</p>
 
                 <button type="button" class="viewer-retry-button">
-                    Reintentar
+                    reintentar
                 </button>
             </div>
 
@@ -120,26 +116,20 @@ export function openImageViewer({
             >
                 ›
             </button>
-
         </main>
 
-
         <footer class="viewer-footer">
-
             <span class="viewer-zoom-label">100%</span>
 
             <div class="viewer-toolbar">
-
                 <button
                     type="button"
                     class="viewer-download-button viewer-control"
                 >
                     <span class="viewer-download-icon">↓</span>
-                    <span>Descargar</span>
+                    <span>descargar</span>
                 </button>
-
             </div>
-
         </footer>
     `;
 
@@ -148,11 +138,9 @@ export function openImageViewer({
     document.body.classList.add("viewer-open");
     document.body.style.overflow = "hidden";
 
-
     if (canGoBack) {
         TELEGRAM_WEBAPP?.BackButton?.hide();
     }
-
 
     const viewport = overlay.querySelector(".viewer-viewport");
     const image = overlay.querySelector(".viewer-image");
@@ -175,7 +163,6 @@ export function openImageViewer({
     const downloadButton = overlay.querySelector(
         ".viewer-download-button"
     );
-
 
     function getContainedDimensions() {
         const viewportWidth = viewport.clientWidth;
@@ -204,7 +191,6 @@ export function openImageViewer({
         };
     }
 
-
     function constrainTranslation() {
         if (scale <= MIN_ZOOM) {
             translateX = 0;
@@ -231,7 +217,6 @@ export function openImageViewer({
         translateY = Math.max(-maxY, Math.min(maxY, translateY));
     }
 
-
     function updateTransform() {
         constrainTranslation();
 
@@ -251,7 +236,6 @@ export function openImageViewer({
         );
     }
 
-
     function resetZoom() {
         scale = MIN_ZOOM;
         translateX = 0;
@@ -259,7 +243,6 @@ export function openImageViewer({
 
         updateTransform();
     }
-
 
     function getZoomPoint(event) {
         const rect = viewport.getBoundingClientRect();
@@ -269,7 +252,6 @@ export function openImageViewer({
             y: event.clientY - rect.top,
         };
     }
-
 
     function zoomAt(nextScale, point) {
         const oldScale = scale;
@@ -290,7 +272,6 @@ export function openImageViewer({
         updateTransform();
     }
 
-
     function toggleZoom(point) {
         if (scale > MIN_ZOOM) {
             resetZoom();
@@ -298,7 +279,6 @@ export function openImageViewer({
             zoomAt(2, point);
         }
     }
-
 
     function updateNavigationControls() {
         previousButton.disabled = currentIndex === 0;
@@ -313,8 +293,70 @@ export function openImageViewer({
         nextButton.hidden = !hasMultipleImages;
     }
 
+    async function preloadImage(index) {
+        const file = imageFiles[index];
 
-    async function showImage(index) {
+        if (
+            !file ||
+            preloadedImages.has(file.id) ||
+            isClosed ||
+            (Number(file.size) > MAX_PRELOAD_SIZE)
+        ) {
+            return;
+        }
+
+        const preloadedImage = new Image();
+
+        preloadedImage.decoding = "async";
+        preloadedImage.fetchPriority = "low";
+
+        preloadedImages.set(file.id, preloadedImage);
+
+        try {
+            let previewUrl = file.preview_url;
+
+            if (!previewUrl) {
+                previewUrl = await getCachedPreviewUrl(file.id);
+                file.preview_url = previewUrl;
+            }
+
+            if (
+                isClosed ||
+                preloadedImages.get(file.id) !== preloadedImage
+            ) {
+                return;
+            }
+
+            preloadedImage.src = previewUrl;
+        } catch {
+            preloadedImages.delete(file.id);
+        }
+    }
+
+    function preloadAdjacentImages() {
+        const indexes = [
+            currentIndex - 1,
+            currentIndex + 1,
+        ];
+
+        const allowedIds = new Set(
+            indexes
+                .map(index => imageFiles[index]?.id)
+                .filter(Boolean)
+        );
+
+        for (const [fileId] of preloadedImages) {
+            if (!allowedIds.has(fileId)) {
+                preloadedImages.delete(fileId);
+            }
+        }
+
+        indexes.forEach(index => {
+            void preloadImage(index);
+        });
+    }
+
+    async function showImage(index, { forceRefresh = false } = {}) {
         if (index < 0 || index >= imageFiles.length) {
             return;
         }
@@ -328,6 +370,8 @@ export function openImageViewer({
         pinch = null;
         lastTap = null;
 
+        retryingImage = forceRefresh;
+
         const file = imageFiles[currentIndex];
         const requestVersion = ++loadVersion;
 
@@ -336,11 +380,23 @@ export function openImageViewer({
         updateNavigationControls();
 
         image.hidden = true;
+        image.removeAttribute("src");
+
+        activeImageUrl = null;
+
         loadingElement.hidden = false;
         errorElement.hidden = true;
 
         try {
-            const result = await getFilePreviewUrl(file.id);
+            let previewUrl = file.preview_url;
+
+            if (forceRefresh || !previewUrl) {
+                previewUrl = await getCachedPreviewUrl(file.id, {
+                    force: forceRefresh,
+                });
+
+                file.preview_url = previewUrl;
+            }
 
             if (
                 isClosed ||
@@ -350,55 +406,74 @@ export function openImageViewer({
             }
 
             image.alt = file.name;
-            image.src = result.preview_url;
-
+            image.src = previewUrl;
+            activeImageUrl = image.src;
         } catch (error) {
-            if (requestVersion !== loadVersion) return;
+            if (
+                isClosed ||
+                requestVersion !== loadVersion
+            ) {
+                return;
+            }
 
-            console.error("Image preview failed:", error);
+            console.error("image preview failed", error);
 
             loadingElement.hidden = true;
             errorElement.hidden = false;
         }
     }
 
-
     function nextImage() {
         if (scale > MIN_ZOOM) return;
         void showImage(currentIndex + 1);
     }
-
 
     function previousImage() {
         if (scale > MIN_ZOOM) return;
         void showImage(currentIndex - 1);
     }
 
-
     image.addEventListener("load", () => {
-        if (isClosed) return;
+        if (
+            isClosed ||
+            !activeImageUrl ||
+            image.src !== activeImageUrl
+        ) {
+            return;
+        }
+
+        retryingImage = false;
 
         image.hidden = false;
         loadingElement.hidden = true;
         errorElement.hidden = true;
 
         resetZoom();
+        preloadAdjacentImages();
     });
 
-
     image.addEventListener("error", () => {
-        if (isClosed || !image.src) return;
+        if (
+            isClosed ||
+            !activeImageUrl ||
+            image.src !== activeImageUrl
+        ) {
+            return;
+        }
+
+        if (!retryingImage) {
+            void showImage(currentIndex, { forceRefresh: true });
+            return;
+        }
 
         loadingElement.hidden = true;
         image.hidden = true;
         errorElement.hidden = false;
     });
 
-
     retryButton.addEventListener("click", () => {
-        void showImage(currentIndex);
+        void showImage(currentIndex, { forceRefresh: true });
     });
-
 
     function distanceBetween(a, b) {
         return Math.hypot(
@@ -407,14 +482,12 @@ export function openImageViewer({
         );
     }
 
-
     function midpointBetween(a, b) {
         return {
             x: (a.x + b.x) / 2,
             y: (a.y + b.y) / 2,
         };
     }
-
 
     viewport.addEventListener("pointerdown", (event) => {
         if (event.pointerType === "mouse" && event.button !== 0) {
@@ -457,7 +530,6 @@ export function openImageViewer({
             };
         }
     });
-
 
     viewport.addEventListener("pointermove", (event) => {
         if (!pointers.has(event.pointerId)) return;
@@ -508,7 +580,6 @@ export function openImageViewer({
             updateTransform();
         }
     });
-
 
     viewport.addEventListener("pointerup", (event) => {
         if (!pointers.has(event.pointerId)) return;
@@ -577,14 +648,12 @@ export function openImageViewer({
             ) {
                 lastTap = null;
                 toggleZoom(point);
-
             } else {
                 lastTap = {
                     time: now,
                     point,
                 };
             }
-
         } else if (wasHorizontalSwipe && scale === MIN_ZOOM) {
             lastTap = null;
 
@@ -598,13 +667,11 @@ export function openImageViewer({
         gesture = null;
     });
 
-
     viewport.addEventListener("pointercancel", () => {
         pointers.clear();
         gesture = null;
         pinch = null;
     });
-
 
     previousButton.addEventListener("click", previousImage);
     nextButton.addEventListener("click", nextImage);
@@ -618,9 +685,7 @@ export function openImageViewer({
         toggleZoom(center);
     });
 
-
     closeButton.addEventListener("click", closeViewer);
-
 
     downloadButton.addEventListener("click", async () => {
         const file = imageFiles[currentIndex];
@@ -635,31 +700,25 @@ export function openImageViewer({
                     ? "descarga solicitada a tg"
                     : "descarga cancelada"
             );
-
         } catch (error) {
-            console.error("download failed:", error);
+            console.error("download failed", error);
 
             showToast(
-                error.message || "no se ha podido descargar el archivo"
+                error.message || "no se ha podido descargar archivo"
             );
-
         } finally {
             downloadButton.disabled = false;
         }
     });
 
-
     function handleKeydown(event) {
         if (event.key === "Escape") {
             event.preventDefault();
             closeViewer();
-
         } else if (event.key === "ArrowRight" && scale === MIN_ZOOM) {
             nextImage();
-
         } else if (event.key === "ArrowLeft" && scale === MIN_ZOOM) {
             previousImage();
-
         } else if (event.key === "+" || event.key === "=") {
             zoomAt(
                 scale + 0.5,
@@ -668,7 +727,6 @@ export function openImageViewer({
                     y: viewport.clientHeight / 2,
                 }
             );
-
         } else if (event.key === "-") {
             zoomAt(
                 scale - 0.5,
@@ -680,9 +738,7 @@ export function openImageViewer({
         }
     }
 
-
     document.addEventListener("keydown", handleKeydown);
-
 
     function closeViewer() {
         if (isClosed) return;
@@ -690,10 +746,12 @@ export function openImageViewer({
         isClosed = true;
 
         loadVersion++;
+        activeImageUrl = null;
 
         document.removeEventListener("keydown", handleKeydown);
 
         pointers.clear();
+        preloadedImages.clear();
 
         overlay.remove();
 
@@ -704,7 +762,6 @@ export function openImageViewer({
             TELEGRAM_WEBAPP?.BackButton?.show();
         }
     }
-
 
     updateNavigationControls();
 
