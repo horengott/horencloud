@@ -1,33 +1,19 @@
 :root {
     color-scheme: dark;
-
     --hc-bg: #080A07;
     --hc-surface: #141810;
     --hc-surface-light: #1D2318;
-
     --hc-primary: #C7FF00;
     --hc-primary-hover: #D8FF43;
-
     --hc-text: #F5F6F0;
     --hc-text-secondary: #9BA292;
     --hc-text-muted: #69705F;
-
     --hc-border: rgba(255, 255, 255, 0.08);
-
     --hc-radius-sm: 12px;
     --hc-radius-md: 20px;
     --hc-radius-lg: 28px;
-
-    --hc-safe-bottom: max(
-        env(safe-area-inset-bottom, 0px),
-        var(--tg-safe-area-inset-bottom, 0px)
-    );
-
-    font-family:
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif;
+    --hc-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 * {
@@ -46,10 +32,8 @@ body {
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-
     background: var(--hc-bg);
     color: var(--hc-text);
-
     overflow-x: hidden;
 }
 
@@ -67,12 +51,7 @@ button:focus-visible {
     outline-offset: 4px;
 }
 
-#app {
-    width: 100%;
-    min-height: 100vh;
-    min-height: 100dvh;
-}
-
+#app,
 #screen-root {
     width: 100%;
     min-height: 100vh;
@@ -86,19 +65,14 @@ button:focus-visible {
 
 /* ----loadings----*/
 
-
 .app-loading {
     min-height: 100vh;
     min-height: 100dvh;
-
     display: flex;
     flex-direction: column;
-
     justify-content: center;
     align-items: center;
-
     gap: 16px;
-
     color: var(--hc-text-secondary);
 }
 
@@ -111,12 +85,9 @@ button:focus-visible {
 .loading-indicator {
     width: 28px;
     height: 28px;
-
     border: 3px solid var(--hc-border);
     border-top-color: var(--hc-primary);
-
     border-radius: 50%;
-
     animation: hc-spin 0.8s linear infinite;
 }
 
@@ -129,29 +100,17 @@ button:focus-visible {
 
 /* ----onboarding---- */
 
-
 .onboarding-screen {
     position: relative;
-
     width: 100%;
     height: var(--tg-viewport-stable-height, 100dvh);
     min-height: 550px;
-
     overflow: hidden;
     isolation: isolate;
-
     background-color: #050605;
-
     background-image:
-        linear-gradient(
-            to bottom,
-            rgba(0, 0, 0, 0.04) 0%,
-            rgba(0, 0, 0, 0.03) 42%,
-            rgba(0, 0, 0, 0.35) 63%,
-            rgba(0, 0, 0, 0.94) 100%
-        ),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.03) 42%, rgba(0, 0, 0, 0.35) 63%, rgba(0, 0, 0, 0.94) 100%),
         url("/static/img/fond.jpg");
-
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -159,76 +118,48 @@ button:focus-visible {
 
 .onboarding-screen::before {
     content: "";
-
     position: absolute;
     inset: 0;
-
     z-index: -1;
-
-    background:
-        radial-gradient(
-            ellipse at 50% 35%,
-            transparent 5%,
-            rgba(0, 0, 0, 0.13) 70%
-        );
+    background: radial-gradient(ellipse at 50% 35%, transparent 5%, rgba(0, 0, 0, 0.13) 70%);
 }
 
 .onboarding-inner {
     width: 100%;
     max-width: 560px;
     height: 100%;
-
     margin: 0 auto;
-    padding:
-        env(safe-area-inset-top, 0px)
-        0
-        0;
-
+    padding: env(safe-area-inset-top, 0px) 0 0;
     display: flex;
     flex-direction: column;
-
-    touch-action: pan-y;
 }
 
 
 /* ----avatar---- */
 
-
 .onboarding-hero {
     position: relative;
-
     flex: 1 1 57%;
     min-height: 0;
-
     display: flex;
     align-items: flex-end;
     justify-content: center;
-
     padding: 18px 12px 0;
 }
 
 .onboarding-avatar {
     display: block;
-
     width: 100%;
     height: 100%;
     max-height: 100%;
-
     object-fit: contain;
     object-position: center bottom;
-
     user-select: none;
     pointer-events: none;
-
     filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.3));
-
     opacity: 1;
-
     transform: translateY(0);
-
-    transition:
-        opacity 250ms ease,
-        transform 350ms ease;
+    transition: opacity 250ms ease, transform 350ms ease;
 }
 
 .onboarding-avatar.is-changing {
@@ -238,33 +169,24 @@ button:focus-visible {
 
 .onboarding-copy {
     flex: 0 0 auto;
-
     padding: 8px 30px 12px;
-
     animation: hc-copy-in 400ms ease;
 }
 
 .onboarding-title {
     max-width: 500px;
-
     margin: 0;
-
     color: #FFFFFF;
-
     font-size: clamp(2.5rem, 9.4vw, 3.8rem);
     font-weight: 750;
-
     line-height: 1.03;
     letter-spacing: -0.045em;
 }
 
 .onboarding-description {
     max-width: 420px;
-
     margin: 18px 0 0;
-
     color: rgba(255, 255, 255, 0.72);
-
     font-size: clamp(0.94rem, 3.5vw, 1.08rem);
     line-height: 1.55;
     font-weight: 400;
@@ -272,17 +194,11 @@ button:focus-visible {
 
 .onboarding-footer {
     flex: 0 0 auto;
-
     width: 100%;
-
     display: flex;
     justify-content: space-between;
     align-items: center;
-
-    padding:
-        24px
-        28px
-        calc(20px + var(--hc-safe-bottom));
+    padding: 24px 28px calc(20px + var(--hc-safe-bottom));
 }
 
 .onboarding-progress {
@@ -294,36 +210,25 @@ button:focus-visible {
 .onboarding-progress-item {
     width: 20px;
     height: 8px;
-
     padding: 0;
     border: 0;
-
     border-radius: 100px;
-
     background: transparent;
-
     cursor: pointer;
 }
 
 .onboarding-progress-item span {
     display: block;
-
     width: 100%;
     height: 4px;
-
     border-radius: inherit;
-
     background: rgba(255, 255, 255, 0.35);
-
-    transition:
-        background 250ms ease,
-        height 250ms ease;
+    transition: background 250ms ease, height 250ms ease;
 }
 
 .onboarding-progress-item.is-active span {
     height: 5px;
     background: var(--hc-primary);
-
     box-shadow: 0 0 12px rgba(199, 255, 0, 0.7);
 }
 
@@ -334,28 +239,19 @@ button:focus-visible {
 .onboarding-next {
     min-width: 64px;
     height: 64px;
-
     padding: 0 22px;
-
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 12px;
-
     border: 0;
     border-radius: 100px;
-
     background: rgba(255, 255, 255, 0.17);
     color: white;
-
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
-
     cursor: pointer;
-
-    transition:
-        background 200ms ease,
-        transform 200ms ease;
+    transition: background 200ms ease, transform 200ms ease;
 }
 
 .onboarding-next:active {
@@ -370,13 +266,10 @@ button:focus-visible {
 
 .onboarding-next.is-finish {
     min-width: 142px;
-
     background: var(--hc-primary);
     color: #111609;
-
     font-size: 16px;
     font-weight: 750;
-
     box-shadow: 0 0 24px rgba(199, 255, 0, 0.2);
 }
 
@@ -387,20 +280,12 @@ button:focus-visible {
 
 /* ----gallery----*/
 
-
 .gallery-screen {
     position: relative;
-
     min-height: 100vh;
     min-height: 100dvh;
-
     background: var(--hc-bg);
-
-    padding:
-        calc(28px + env(safe-area-inset-top, 0px))
-        22px
-        calc(120px + var(--hc-safe-bottom));
-
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 22px calc(120px + var(--hc-safe-bottom));
     overflow-x: hidden;
 }
 
@@ -408,33 +293,25 @@ button:focus-visible {
     display: flex;
     justify-content: space-between;
     align-items: center;
-
     gap: 20px;
-
     max-width: 900px;
     margin: 0 auto;
 }
 
 .eyebrow {
     margin: 0;
-
     color: var(--hc-text-muted);
-
     font-size: 10px;
     font-weight: 750;
-
     letter-spacing: 0.14em;
     text-transform: uppercase;
 }
 
 .gallery-greeting h1 {
     margin: 9px 0 0;
-
     color: var(--hc-text);
-
     font-size: clamp(1.9rem, 7vw, 2.7rem);
     font-weight: 750;
-
     letter-spacing: -0.05em;
 }
 
@@ -444,29 +321,22 @@ button:focus-visible {
 
 .gallery-subtitle {
     margin: 8px 0 0;
-
     color: var(--hc-text-secondary);
     font-size: 14px;
 }
 
 .profile-avatar {
     flex: 0 0 54px;
-
     width: 54px;
     height: 54px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     overflow: hidden;
-
     border: 2px solid rgba(199, 255, 0, 0.65);
     border-radius: 50%;
-
     background: var(--hc-surface-light);
     color: var(--hc-primary);
-
     font-size: 21px;
     font-weight: 700;
 }
@@ -474,14 +344,12 @@ button:focus-visible {
 .profile-avatar img {
     width: 100%;
     height: 100%;
-
     object-fit: cover;
 }
 
 .gallery-content {
     width: 100%;
     max-width: 900px;
-
     margin: 52px auto 0;
 }
 
@@ -497,112 +365,73 @@ button:focus-visible {
 
 .section-heading h2 {
     margin: 8px 0 0;
-
     color: var(--hc-text);
-
     font-size: 23px;
     font-weight: 700;
-
     letter-spacing: -0.04em;
 }
 
 .gallery-empty-state {
     min-height: 320px;
-
     margin-top: 24px;
     padding: 35px 24px;
-
     display: flex;
     flex-direction: column;
-
     justify-content: center;
     align-items: center;
-
     text-align: center;
-
     border: 1px solid var(--hc-border);
     border-radius: var(--hc-radius-lg);
-
-    background:
-        radial-gradient(
-            circle at 50% 15%,
-            rgba(199, 255, 0, 0.055),
-            transparent 65%
-        ),
-        var(--hc-surface);
+    background: radial-gradient(circle at 50% 15%, rgba(199, 255, 0, 0.055), transparent 65%), var(--hc-surface);
 }
 
 .empty-state-icon {
     width: 72px;
     height: 72px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     border-radius: 24px;
-
     background: rgba(199, 255, 0, 0.10);
     color: var(--hc-primary);
-
     font-size: 42px;
 }
 
 .gallery-empty-state h3 {
     margin: 23px 0 0;
-
     color: var(--hc-text);
-
     font-size: 18px;
     font-weight: 700;
 }
 
 .gallery-empty-state p {
     max-width: 300px;
-
     margin: 10px 0 0;
-
     color: var(--hc-text-secondary);
-
     font-size: 14px;
     line-height: 1.6;
 }
 
 .add-button {
     position: fixed;
-
     right: 22px;
-
     bottom: calc(22px + var(--hc-safe-bottom));
-
     z-index: 100;
-
     min-height: 58px;
-
     padding: 0 23px 0 18px;
-
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-
     border: 0;
     border-radius: 100px;
-
     background: var(--hc-primary);
     color: #101508;
-
     font-size: 15px;
     font-weight: 750;
-
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
-
     cursor: pointer;
-
-    transition:
-        transform 180ms ease,
-        background 180ms ease,
-        box-shadow 180ms ease;
+    transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
 .add-button:active {
@@ -618,55 +447,34 @@ button:focus-visible {
 .add-menu-backdrop {
     position: fixed;
     inset: 0;
-
     z-index: 110;
-
     width: 100%;
     height: 100%;
-
     padding: 0;
     border: 0;
-
     background: rgba(0, 0, 0, 0.65);
-
     opacity: 0;
     pointer-events: none;
-
     transition: opacity 220ms ease;
 }
 
 .add-menu-sheet {
     position: fixed;
-
     left: 0;
     right: 0;
     bottom: 0;
-
     z-index: 120;
-
     width: 100%;
     max-width: 600px;
-
     margin: 0 auto;
-
-    padding:
-        14px
-        22px
-        calc(28px + var(--hc-safe-bottom));
-
+    padding: 14px 22px calc(28px + var(--hc-safe-bottom));
     border: 1px solid var(--hc-border);
     border-bottom: 0;
-
     border-radius: 28px 28px 0 0;
-
     background: #131710;
-
     transform: translateY(105%);
     visibility: hidden;
-
-    transition:
-        transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        visibility 300ms;
+    transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 300ms;
 }
 
 .add-menu-open .add-menu-backdrop {
@@ -682,42 +490,30 @@ button:focus-visible {
 .add-menu-handle {
     width: 38px;
     height: 4px;
-
     margin: 0 auto 23px;
-
     border-radius: 10px;
-
     background: rgba(255, 255, 255, 0.22);
 }
 
 .add-menu-sheet h2 {
     margin: 8px 0 22px;
-
     color: var(--hc-text);
-
     font-size: 23px;
     letter-spacing: -0.04em;
 }
 
 .add-menu-option {
     width: 100%;
-
     min-height: 76px;
-
     padding: 12px;
-
     display: flex;
     align-items: center;
     gap: 14px;
-
     border: 1px solid var(--hc-border);
     border-radius: 17px;
-
     background: var(--hc-surface);
-
     text-align: left;
     cursor: pointer;
-
     transition: background 180ms ease;
 }
 
@@ -732,24 +528,18 @@ button:focus-visible {
 .add-option-icon {
     width: 46px;
     height: 46px;
-
     flex: 0 0 46px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     border-radius: 14px;
-
     background: rgba(199, 255, 0, 0.10);
     color: var(--hc-primary);
-
     font-size: 27px;
 }
 
 .add-option-text {
     flex: 1;
-
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -773,40 +563,27 @@ button:focus-visible {
 
 #toast-root {
     position: fixed;
-
     left: 20px;
     right: 20px;
-
     bottom: calc(98px + var(--hc-safe-bottom));
-
     z-index: 200;
-
     display: flex;
     justify-content: center;
-
     pointer-events: none;
 }
 
 .toast {
     max-width: 420px;
-
     padding: 14px 19px;
-
     border: 1px solid var(--hc-border);
     border-radius: 14px;
-
     background: #252B20;
     color: var(--hc-text);
-
     font-size: 13px;
     line-height: 1.5;
-
     opacity: 0;
     transform: translateY(12px);
-
-    transition:
-        opacity 220ms ease,
-        transform 220ms ease;
+    transition: opacity 220ms ease, transform 220ms ease;
 }
 
 .toast.is-visible {
@@ -817,72 +594,56 @@ button:focus-visible {
 .initialization-error {
     min-height: 100vh;
     min-height: 100dvh;
-
     padding: 30px;
-
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-
     text-align: center;
 }
 
 .error-icon {
     width: 58px;
     height: 58px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     border-radius: 50%;
-
     background: rgba(255, 80, 80, 0.12);
     color: #FF7474;
-
     font-size: 30px;
 }
 
 .initialization-error h1 {
     max-width: 350px;
-
     margin: 25px 0 0;
-
     font-size: 25px;
 }
 
 .initialization-error p {
     max-width: 350px;
-
     color: var(--hc-text-secondary);
     line-height: 1.6;
 }
 
 .retry-button {
     margin-top: 20px;
-
     padding: 15px 26px;
-
     border: 0;
     border-radius: 100px;
-
     background: var(--hc-primary);
     color: #111609;
-
     font-weight: 700;
 }
 
 
 /* ----animations----*/
 
-
 @keyframes hc-copy-in {
     from {
         opacity: 0;
         transform: translateY(12px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
@@ -891,7 +652,6 @@ button:focus-visible {
 
 
 /* ----adaptation----*/
-
 
 @media (min-width: 700px) {
     .gallery-screen {
@@ -949,20 +709,15 @@ button:focus-visible {
 
 /* ----gallery nav----*/
 
-
 .gallery-breadcrumbs {
     width: 100%;
     max-width: 900px;
-
     margin: 30px auto 0;
-
     display: flex;
     align-items: center;
     gap: 9px;
-
     overflow-x: auto;
     white-space: nowrap;
-
     scrollbar-width: none;
 }
 
@@ -972,24 +727,18 @@ button:focus-visible {
 
 .breadcrumb-item {
     flex: 0 0 auto;
-
     padding: 5px 0;
-
     border: 0;
     background: transparent;
-
     color: var(--hc-text-secondary);
-
     font-size: 13px;
     font-weight: 500;
-
     cursor: pointer;
 }
 
 .breadcrumb-item.is-current {
     color: var(--hc-primary);
     font-weight: 650;
-
     cursor: default;
 }
 
@@ -1016,33 +765,22 @@ button:focus-visible {
 
 .folders-grid {
     display: grid;
-
     grid-template-columns: repeat(2, minmax(0, 1fr));
-
     gap: 13px;
 }
 
 .folder-card {
     min-width: 0;
-
     padding: 0;
-
     display: flex;
     flex-direction: column;
-
     overflow: hidden;
-
     border: 1px solid var(--hc-border);
     border-radius: 17px;
-
     background: var(--hc-surface);
-
     text-align: left;
     cursor: pointer;
-
-    transition:
-        transform 180ms ease,
-        border-color 180ms ease;
+    transition: transform 180ms ease, border-color 180ms ease;
 }
 
 .folder-card:active {
@@ -1051,99 +789,69 @@ button:focus-visible {
 
 .folder-card-cover {
     position: relative;
-
     width: 100%;
     aspect-ratio: 1.45 / 1;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     overflow: hidden;
-
-    background:
-        radial-gradient(
-            circle at 50% 20%,
-            rgba(199, 255, 0, 0.11),
-            transparent 70%
-        ),
-        var(--hc-surface-light);
+    background: radial-gradient(circle at 50% 20%, rgba(199, 255, 0, 0.11), transparent 70%), var(--hc-surface-light);
 }
 
 .folder-card-cover img {
     width: 100%;
     height: 100%;
-
     object-fit: cover;
 }
 
 .folder-card-icon {
     color: var(--hc-primary);
-
     font-size: 61px;
     font-weight: 300;
-
     line-height: 1;
 }
 
 .folder-card-information {
     min-width: 0;
-
     padding: 13px;
-
     display: flex;
     flex-direction: column;
-
     gap: 6px;
 }
 
 .folder-card-name {
     overflow: hidden;
-
     color: var(--hc-text);
-
     font-size: 14px;
     font-weight: 650;
-
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .folder-card-type {
     color: var(--hc-text-muted);
-
     font-size: 9px;
     font-weight: 700;
-
     letter-spacing: 0.12em;
 }
 
 .files-grid {
     display: grid;
-
     grid-template-columns: repeat(3, minmax(0, 1fr));
-
     gap: 9px;
 }
 
 .file-card {
     min-width: 0;
-
     padding: 0;
-
     display: flex;
     flex-direction: column;
-
     overflow: hidden;
-
     border: 0;
     border-radius: 13px;
-
     background: transparent;
-
     text-align: left;
     cursor: pointer;
-
     transition: transform 160ms ease;
 }
 
@@ -1153,73 +861,55 @@ button:focus-visible {
 
 .file-card-preview {
     position: relative;
-
     width: 100%;
     aspect-ratio: 1;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     overflow: hidden;
-
     border-radius: 13px;
-
     background: var(--hc-surface);
 }
 
 .file-card-preview img {
     width: 100%;
     height: 100%;
-
     object-fit: cover;
 }
 
 .file-card-icon {
     width: 57px;
     height: 57px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     border-radius: 17px;
-
     background: rgba(199, 255, 0, 0.10);
     color: var(--hc-primary);
-
     font-size: 13px;
     font-weight: 800;
-
     letter-spacing: 0.05em;
 }
 
 .file-card-information {
     min-width: 0;
-
     padding: 9px 3px 4px;
-
     display: flex;
     flex-direction: column;
-
     gap: 4px;
 }
 
 .file-card-name {
     overflow: hidden;
-
     color: var(--hc-text);
-
     font-size: 11px;
     font-weight: 550;
-
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .file-card-size {
     color: var(--hc-text-muted);
-
     font-size: 10px;
 }
 
@@ -1233,15 +923,11 @@ button:focus-visible {
 
 .gallery-loading {
     min-height: 65vh;
-
     display: flex;
     flex-direction: column;
-
     justify-content: center;
     align-items: center;
-
     gap: 16px;
-
     text-align: center;
     color: var(--hc-text-secondary);
 }
@@ -1259,7 +945,6 @@ button:focus-visible {
 
 
 /* ----adaptation----*/
-
 
 @media (min-width: 600px) {
     .folders-grid {
@@ -1284,13 +969,10 @@ button:focus-visible {
 
 .visually-hidden-file-input {
     position: fixed;
-
     width: 1px;
     height: 1px;
-
     opacity: 0;
     overflow: hidden;
-
     pointer-events: none;
     z-index: -1;
 }
@@ -1298,17 +980,12 @@ button:focus-visible {
 .folder-dialog-backdrop {
     position: fixed;
     inset: 0;
-
     z-index: 140;
-
     display: flex;
     justify-content: center;
     align-items: flex-end;
-
     padding: 18px;
-
     background: rgba(0, 0, 0, 0.72);
-
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
 }
@@ -1320,38 +997,27 @@ button:focus-visible {
 .folder-dialog {
     width: 100%;
     max-width: 460px;
-
     padding: 26px 22px;
     margin-bottom: var(--hc-safe-bottom);
-
     border: 1px solid var(--hc-border);
     border-radius: 25px;
-
     background: #151A12;
-
     box-shadow: 0 15px 70px rgba(0, 0, 0, 0.4);
-
     animation: hc-dialog-in 250ms ease;
 }
 
 .folder-dialog h2 {
     margin: 10px 0 24px;
-
     color: var(--hc-text);
-
     font-size: 25px;
     font-weight: 750;
-
     letter-spacing: -0.04em;
 }
 
 .folder-dialog label {
     display: block;
-
     margin-bottom: 9px;
-
     color: var(--hc-text-secondary);
-
     font-size: 12px;
     font-weight: 600;
 }
@@ -1359,17 +1025,12 @@ button:focus-visible {
 .folder-dialog input {
     width: 100%;
     height: 54px;
-
     padding: 0 16px;
-
     border: 1px solid var(--hc-border);
     border-radius: 13px;
-
     outline: none;
-
     background: #20271A;
     color: var(--hc-text);
-
     font-size: 15px;
 }
 
@@ -1383,31 +1044,24 @@ button:focus-visible {
 
 .folder-dialog-error {
     margin: 10px 0 0;
-
     color: #FF8585;
-
     font-size: 12px;
     line-height: 1.5;
 }
 
 .folder-dialog-actions {
     margin-top: 24px;
-
     display: flex;
     gap: 11px;
 }
 
 .folder-dialog-actions button {
     min-height: 49px;
-
     flex: 1;
-
     border: 0;
     border-radius: 100px;
-
     font-size: 14px;
     font-weight: 700;
-
     cursor: pointer;
 }
 
@@ -1431,7 +1085,6 @@ button:focus-visible {
         opacity: 0;
         transform: translateY(20px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
@@ -1440,7 +1093,6 @@ button:focus-visible {
 
 
 /* ----viewer----*/
-
 
 body.viewer-open {
     overflow: hidden !important;
@@ -1453,23 +1105,16 @@ body.viewer-open .add-button {
 .viewer-overlay {
     position: fixed;
     inset: 0;
-
     z-index: 1000;
-
     width: 100%;
     height: 100vh;
     height: 100dvh;
-
     display: flex;
     flex-direction: column;
-
     overflow: hidden;
-
     background: #050605;
     color: #FFFFFF;
-
     padding-top: env(safe-area-inset-top, 0px);
-
     animation: viewer-appear 220ms ease;
 }
 
@@ -1477,7 +1122,6 @@ body.viewer-open .add-button {
     from {
         opacity: 0;
     }
-
     to {
         opacity: 1;
     }
@@ -1485,41 +1129,30 @@ body.viewer-open .add-button {
 
 .viewer-header {
     position: relative;
-
     flex: 0 0 65px;
-
     padding: 0 20px;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     gap: 15px;
-
     background: rgba(5, 6, 5, 0.95);
 }
 
 .viewer-heading {
     flex: 1;
     min-width: 0;
-
     display: flex;
     flex-direction: column;
     align-items: center;
-
     gap: 5px;
 }
 
 .viewer-filename {
     max-width: 100%;
-
     overflow: hidden;
-
     color: #FFFFFF;
-
     font-size: 13px;
     font-weight: 600;
-
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1532,20 +1165,15 @@ body.viewer-open .add-button {
 .viewer-close-button,
 .viewer-zoom-button {
     flex: 0 0 42px;
-
     width: 42px;
     height: 42px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     border: 1px solid rgba(255,255,255,0.10);
     border-radius: 50%;
-
     background: rgba(255,255,255,0.07);
     color: #FFFFFF;
-
     cursor: pointer;
 }
 
@@ -1562,45 +1190,31 @@ body.viewer-open .add-button {
 
 .viewer-viewport {
     position: relative;
-
     flex: 1 1 auto;
     min-height: 0;
-
     width: 100%;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     overflow: hidden;
-
     background: #050605;
-
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-
     overscroll-behavior: contain;
 }
 
 .viewer-image {
     display: block;
-
     width: 100%;
     height: 100%;
-
     object-fit: contain;
     object-position: center;
-
     transform-origin: center center;
-
     will-change: transform;
-
     pointer-events: none;
-
     user-select: none;
     -webkit-user-drag: none;
-
     transition: none;
 }
 
@@ -1611,11 +1225,9 @@ body.viewer-open .add-button {
 .viewer-loading {
     position: absolute;
     inset: 0;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     pointer-events: none;
 }
 
@@ -1631,17 +1243,12 @@ body.viewer-open .add-button {
 .viewer-error {
     position: absolute;
     inset: 0;
-
     display: flex;
     flex-direction: column;
-
     justify-content: center;
     align-items: center;
-
     gap: 16px;
-
     padding: 25px;
-
     color: #C0C4B9;
     text-align: center;
 }
@@ -1652,46 +1259,32 @@ body.viewer-open .add-button {
 
 .viewer-retry-button {
     padding: 12px 20px;
-
     border: 0;
     border-radius: 100px;
-
     background: var(--hc-primary);
     color: #111609;
-
     font-weight: 700;
-
     cursor: pointer;
 }
 
 .viewer-nav-button {
     position: absolute;
-
     top: 50%;
-
     z-index: 5;
-
     width: 43px;
     height: 55px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     border: 1px solid rgba(255,255,255,0.14);
     border-radius: 100px;
-
     background: rgba(0,0,0,0.38);
     color: #FFFFFF;
-
     font-size: 35px;
     font-weight: 300;
-
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-
     transform: translateY(-50%);
-
     cursor: pointer;
 }
 
@@ -1714,21 +1307,12 @@ body.viewer-open .add-button {
 
 .viewer-footer {
     position: relative;
-
     flex: 0 0 auto;
-
     min-height: 93px;
-
-    padding:
-        14px
-        22px
-        calc(17px + env(safe-area-inset-bottom, 0px))
-        ;
-
+    padding: 14px 22px calc(17px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
     justify-content: center;
-
     background: #090A08;
     border-top: 1px solid rgba(255,255,255,0.06);
 }
@@ -1736,9 +1320,7 @@ body.viewer-open .add-button {
 .viewer-zoom-label {
     position: absolute;
     left: 22px;
-
     color: #90978B;
-
     font-size: 12px;
     font-weight: 600;
 }
@@ -1747,31 +1329,23 @@ body.viewer-open .add-button {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 18px;
+    gap: 10px;
 }
 
 .viewer-download-button {
     min-height: 48px;
-
-    padding: 0 24px;
-
+    padding: 0 16px;
     display: flex;
     justify-content: center;
     align-items: center;
-
     gap: 10px;
-
     border: 0;
     border-radius: 100px;
-
     background: var(--hc-primary);
     color: #101508;
-
     font-size: 14px;
     font-weight: 750;
-
     cursor: pointer;
-
     transition: transform 160ms ease;
 }
 
@@ -1818,64 +1392,42 @@ body.viewer-open .add-button {
 
 /* ----context menu----*/
 
-
 .context-menu-container {
     position: fixed;
     inset: 0;
-
     z-index: 350;
-
     pointer-events: none;
 }
 
 .context-menu-backdrop {
     position: absolute;
     inset: 0;
-
     width: 100%;
     height: 100%;
-
     padding: 0;
     border: 0;
-
     background: rgba(0, 0, 0, 0.72);
-
     opacity: 0;
     pointer-events: none;
-
     transition: opacity 220ms ease;
 }
 
 .context-menu-sheet {
     position: absolute;
-
     left: 0;
     right: 0;
     bottom: 0;
-
     width: 100%;
     max-width: 600px;
-
     margin: 0 auto;
-
-    padding:
-        14px
-        22px
-        calc(26px + var(--hc-safe-bottom));
-
+    padding: 14px 22px calc(26px + var(--hc-safe-bottom));
     border: 1px solid var(--hc-border);
     border-bottom: 0;
-
     border-radius: 27px 27px 0 0;
-
     background: #151A12;
-
     transform: translateY(105%);
     visibility: hidden;
-
-    transition:
-        transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        visibility 280ms;
+    transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 280ms;
 }
 
 .context-menu-open .context-menu-container {
@@ -1895,11 +1447,8 @@ body.viewer-open .add-button {
 .context-menu-handle {
     width: 38px;
     height: 4px;
-
     margin: 0 auto 23px;
-
     border-radius: 10px;
-
     background: rgba(255, 255, 255, 0.23);
 }
 
@@ -1909,14 +1458,10 @@ body.viewer-open .add-button {
 
 .context-menu-title {
     margin: 9px 0 5px;
-
     overflow: hidden;
-
     color: var(--hc-text);
-
     font-size: 23px;
     font-weight: 750;
-
     letter-spacing: -0.04em;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1924,12 +1469,9 @@ body.viewer-open .add-button {
 
 .context-menu-type {
     margin: 0;
-
     color: var(--hc-text-muted);
-
     font-size: 10px;
     font-weight: 700;
-
     letter-spacing: 0.12em;
 }
 
@@ -1942,21 +1484,15 @@ body.viewer-open .add-button {
 .context-menu-action {
     width: 100%;
     min-height: 72px;
-
     padding: 11px 13px;
-
     display: flex;
     align-items: center;
     gap: 14px;
-
     border: 1px solid var(--hc-border);
     border-radius: 17px;
-
     background: var(--hc-surface);
-
     text-align: left;
     cursor: pointer;
-
     transition: background 160ms ease;
 }
 
@@ -1967,25 +1503,19 @@ body.viewer-open .add-button {
 .context-action-icon {
     width: 45px;
     height: 45px;
-
     flex: 0 0 45px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     border-radius: 14px;
-
     background: rgba(199, 255, 0, 0.10);
     color: var(--hc-primary);
-
     font-size: 24px;
 }
 
 .context-action-text {
     flex: 1;
     min-width: 0;
-
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -2018,61 +1548,41 @@ body.viewer-open .add-button {
 
 /* ----selection----*/
 
-
 .folder-card.selection-mode,
 .file-card.selection-mode {
     position: relative;
-
     user-select: none;
     -webkit-user-select: none;
-
     outline: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .folder-card.selection-mode::after,
 .file-card.selection-mode::after {
     content: "";
-
     position: absolute;
-
     top: 9px;
     right: 9px;
-
     z-index: 10;
-
     width: 25px;
     height: 25px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     border: 2px solid rgba(255, 255, 255, 0.85);
     border-radius: 50%;
-
     background: rgba(0, 0, 0, 0.48);
-
     color: #111609;
-
     font-size: 15px;
     font-weight: 800;
-
     pointer-events: none;
-
-    transition:
-        background 150ms ease,
-        border-color 150ms ease,
-        transform 150ms ease;
+    transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
 .folder-card.selection-mode.is-selected::after,
 .file-card.selection-mode.is-selected::after {
     content: "✓";
-
     border-color: var(--hc-primary);
-
     background: var(--hc-primary);
-
     transform: scale(1.05);
 }
 
@@ -2089,34 +1599,22 @@ body.viewer-open .add-button {
 
 .selection-toolbar {
     position: fixed;
-
     left: 16px;
     right: 16px;
-
     bottom: calc(20px + var(--hc-safe-bottom));
-
     z-index: 150;
-
     max-width: 560px;
-
     margin: 0 auto;
-
     padding: 14px;
-
     display: flex;
     flex-direction: column;
     gap: 12px;
-
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 21px;
-
     background: rgba(24, 29, 20, 0.97);
-
     box-shadow: 0 12px 45px rgba(0, 0, 0, 0.4);
-
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-
     animation: hc-selection-in 200ms ease;
 }
 
@@ -2130,7 +1628,6 @@ body.viewer-open .add-button {
 
 .selection-count {
     color: var(--hc-text-secondary);
-
     font-size: 12px;
     font-weight: 650;
 }
@@ -2143,23 +1640,17 @@ body.viewer-open .add-button {
 
 .selection-action-button {
     min-height: 46px;
-
     flex: 1;
-
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 8px;
-
     border: 0;
     border-radius: 100px;
-
     background: #28301F;
     color: var(--hc-text);
-
     font-size: 13px;
     font-weight: 700;
-
     cursor: pointer;
 }
 
@@ -2181,18 +1672,13 @@ body.viewer-open .add-button {
 .selection-cancel-button {
     width: 44px;
     height: 44px;
-
     flex: 0 0 44px;
-
     border: 1px solid var(--hc-border);
     border-radius: 50%;
-
     background: #252B21;
     color: var(--hc-text);
-
     font-size: 25px;
     font-weight: 300;
-
     cursor: pointer;
 }
 
@@ -2205,7 +1691,6 @@ body.viewer-open .add-button {
         opacity: 0;
         transform: translateY(15px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
@@ -2215,27 +1700,19 @@ body.viewer-open .add-button {
 
 /* ----move picker----*/
 
-
 .move-picker-overlay {
     position: fixed;
     inset: 0;
-
     z-index: 500;
-
     width: 100%;
     height: 100vh;
     height: 100dvh;
-
     display: flex;
     flex-direction: column;
-
     overflow: hidden;
-
     background: var(--hc-bg);
     color: var(--hc-text);
-
     padding-top: env(safe-area-inset-top, 0px);
-
     animation: move-picker-in 220ms ease;
 }
 
@@ -2244,92 +1721,77 @@ body.viewer-open .add-button {
         opacity: 0;
         transform: translateY(12px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-.move-picker-header {
-    flex: 0 0 76px;
-
-    padding: 0 20px;
-
+.move-picker-dialog {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--hc-bg);
+}
 
-    gap: 16px;
-
+.move-picker-header {
+    flex: 0 0 auto;
+    padding: 24px 22px 18px;
     border-bottom: 1px solid var(--hc-border);
 }
 
-.move-picker-heading {
-    flex: 1;
-    text-align: center;
+.move-picker-header-top {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
-.move-picker-heading h1 {
-    margin: 5px 0 0;
-
+.move-picker-header h2 {
+    margin: 0;
     color: var(--hc-text);
-
-    font-size: 21px;
+    font-size: 24px;
     font-weight: 750;
-
-    letter-spacing: -0.04em;
+    letter-spacing: -0.045em;
 }
 
 .move-picker-back,
 .move-picker-close {
-    width: 43px;
-    height: 43px;
-
-    flex: 0 0 43px;
-
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     display: flex;
     justify-content: center;
     align-items: center;
-
     border: 1px solid var(--hc-border);
     border-radius: 50%;
-
-    background: var(--hc-surface);
-    color: var(--hc-text);
-
-    font-size: 26px;
-    font-weight: 300;
-
+    background: transparent;
+    color: var(--hc-text-secondary);
+    font-size: 23px;
+    font-weight: 400;
     cursor: pointer;
 }
 
-.move-picker-back:disabled {
-    opacity: 0.25;
-    cursor: default;
+.move-picker-back[hidden] {
+    display: none !important;
 }
 
-.move-picker-main {
-    flex: 1 1 auto;
-    min-height: 0;
-
-    padding: 20px 21px 110px;
-
-    display: flex;
-    flex-direction: column;
-
-    overflow-y: auto;
-    overscroll-behavior: contain;
+.move-picker-close {
+    margin-left: auto;
 }
 
 .move-picker-breadcrumbs {
     display: flex;
     align-items: center;
-    gap: 9px;
-
+    gap: 8px;
+    margin-top: 15px;
     overflow-x: auto;
     white-space: nowrap;
-
     scrollbar-width: none;
 }
 
@@ -2337,247 +1799,328 @@ body.viewer-open .add-button {
     display: none;
 }
 
-.move-picker-crumb {
+.move-picker-breadcrumb {
     flex: 0 0 auto;
-
     padding: 5px 0;
-
     border: 0;
     background: transparent;
-
     color: var(--hc-text-secondary);
-
     font-size: 13px;
     font-weight: 550;
-
     cursor: pointer;
 }
 
-.move-picker-crumb.is-current {
+.move-picker-breadcrumb:first-child {
     color: var(--hc-primary);
 }
 
-.move-picker-crumb:disabled {
-    cursor: default;
-}
-
-.move-picker-separator {
+.move-picker-breadcrumb-separator {
     color: var(--hc-text-muted);
     font-size: 12px;
 }
 
-.move-picker-description {
-    margin: 22px 0 16px;
-
-    color: var(--hc-text-secondary);
-
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-.move-picker-folders {
+.move-picker-list {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 0;
+    padding: 7px 22px 120px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
-.move-picker-folder {
+.move-picker-folder-row {
     width: 100%;
-    min-height: 76px;
-
-    padding: 12px;
-
+    min-height: 70px;
+    flex: 0 0 auto;
+    padding: 10px 2px;
     display: flex;
+    flex-direction: row;
     align-items: center;
     gap: 14px;
-
-    border: 1px solid var(--hc-border);
-    border-radius: 17px;
-
-    background: var(--hc-surface);
-
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 0;
+    background: transparent;
+    color: var(--hc-text);
     text-align: left;
     cursor: pointer;
-
-    transition: background 160ms ease;
+    transition: background 150ms ease;
 }
 
-.move-picker-folder:active:not(:disabled) {
-    background: var(--hc-surface-light);
+.move-picker-folder-row:active {
+    background: rgba(255, 255, 255, 0.045);
 }
 
-.move-picker-folder:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.move-picker-folder-icon {
+.move-picker-folder-cover {
+    position: relative;
     width: 46px;
     height: 46px;
-
     flex: 0 0 46px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
-    border-radius: 14px;
-
-    background: rgba(199, 255, 0, 0.10);
-    color: var(--hc-primary);
-
-    font-size: 31px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #1A2015;
 }
 
-.move-picker-folder-information {
+.move-picker-folder-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.move-picker-folder-cover img[hidden] {
+    display: none !important;
+}
+
+.move-picker-folder-cover .move-picker-folder-icon {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    background: transparent;
+    color: var(--hc-primary);
+    font-size: 25px;
+    font-weight: 400;
+}
+
+.move-picker-folder-cover .move-picker-folder-icon[hidden] {
+    display: none !important;
+}
+
+.move-picker-folder-name {
     flex: 1;
     min-width: 0;
-
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.move-picker-folder-information strong {
     overflow: hidden;
-
     color: var(--hc-text);
-
     font-size: 14px;
-    font-weight: 650;
-
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.move-picker-folder-information small {
-    color: var(--hc-text-secondary);
-    font-size: 11px;
-}
-
 .move-picker-folder-arrow {
-    color: var(--hc-text-muted);
-    font-size: 27px;
+    flex: 0 0 auto;
+    color: #73796B;
+    font-size: 23px;
     font-weight: 300;
 }
 
-.move-picker-empty,
-.move-picker-loading {
-    padding: 35px 20px;
-
-    color: var(--hc-text-secondary);
-
+.move-picker-empty {
+    padding: 35px 12px;
+    color: var(--hc-text-muted);
     font-size: 13px;
     line-height: 1.6;
-
     text-align: center;
-}
-
-.move-picker-error {
-    margin-top: 16px;
-    padding: 14px;
-
-    border: 1px solid rgba(255, 100, 100, 0.2);
-    border-radius: 13px;
-
-    background: rgba(255, 80, 80, 0.08);
-    color: #FF8585;
-
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.move-picker-error[hidden] {
-    display: none !important;
 }
 
 .move-picker-footer {
     position: absolute;
-
     left: 0;
     right: 0;
     bottom: 0;
-
-    min-height: 112px;
-
-    padding:
-        15px
-        20px
-        calc(20px + var(--hc-safe-bottom));
-
+    z-index: 4;
+    min-height: 104px;
+    padding: 15px 22px calc(20px + var(--hc-safe-bottom));
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     gap: 12px;
-
     border-top: 1px solid var(--hc-border);
-
-    background: rgba(8, 10, 7, 0.96);
-
+    background: rgba(8, 10, 7, 0.97);
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
 }
 
-.move-picker-current-destination {
-    flex: 1;
-    min-width: 0;
-
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.move-picker-current-destination span {
-    color: var(--hc-text-muted);
-
-    font-size: 9px;
-    font-weight: 750;
-
-    letter-spacing: 0.12em;
-}
-
-.move-picker-current-destination strong {
-    overflow: hidden;
-
-    color: var(--hc-text);
-
-    font-size: 13px;
-    font-weight: 650;
-
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
+.move-picker-cancel,
 .move-picker-confirm {
-    min-height: 52px;
-
-    padding: 0 21px;
-
+    min-height: 49px;
+    padding: 0 23px;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 10px;
-
     border: 0;
     border-radius: 100px;
-
-    background: var(--hc-primary);
-    color: #111609;
-
-    font-size: 13px;
-    font-weight: 750;
-
+    font-size: 14px;
+    font-weight: 700;
     cursor: pointer;
 }
 
-.move-picker-confirm:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
+.move-picker-cancel {
+    background: #242820;
+    color: var(--hc-text);
 }
 
-.move-picker-confirm:active:not(:disabled) {
-    transform: scale(0.96);
+.move-picker-confirm {
+    min-width: 145px;
+    background: var(--hc-primary);
+    color: #111609;
+}
+
+.move-picker-confirm:disabled,
+.move-picker-cancel:disabled {
+    opacity: 0.45;
+    cursor: wait;
+}
+
+.move-picker-confirm:active:not(:disabled),
+.move-picker-cancel:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.move-picker-create-button {
+    position: absolute;
+    right: 22px;
+    bottom: calc(120px + var(--hc-safe-bottom));
+    z-index: 5;
+    min-height: 46px;
+    padding: 0 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid rgba(199, 255, 0, 0.18);
+    border-radius: 100px;
+    background: #1A2015;
+    color: var(--hc-primary);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transition: transform 160ms ease, background 160ms ease;
+}
+
+.move-picker-create-button > span:first-child {
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.move-picker-create-button:active {
+    transform: scale(0.95);
+    background: #252E1B;
+}
+
+.move-picker-create-button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.move-picker-create-button[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.76);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+
+.move-picker-create-backdrop[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-dialog {
+    width: 100%;
+    max-width: 430px;
+    padding: 27px 23px 22px;
+    border: 1px solid var(--hc-border);
+    border-radius: 25px;
+    background: #171B14;
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
+    animation: hc-dialog-in 220ms ease;
+}
+
+.move-picker-create-dialog h2 {
+    margin: 8px 0 24px;
+    color: var(--hc-text);
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+}
+
+.move-picker-create-form label {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--hc-text-secondary);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.move-picker-create-form input {
+    width: 100%;
+    min-height: 53px;
+    padding: 0 15px;
+    border: 1px solid var(--hc-border);
+    border-radius: 13px;
+    outline: none;
+    background: #20271A;
+    color: var(--hc-text);
+    font-size: 15px;
+}
+
+.move-picker-create-form input:focus {
+    border-color: var(--hc-primary);
+}
+
+.move-picker-create-form input::placeholder {
+    color: var(--hc-text-muted);
+}
+
+.move-picker-create-error {
+    margin: 12px 0 0;
+    color: #FF8585;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.move-picker-create-error[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-actions {
+    margin-top: 24px;
+    display: flex;
+    gap: 10px;
+}
+
+.move-picker-create-actions button {
+    min-height: 49px;
+    flex: 1;
+    border: 0;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.move-picker-create-cancel {
+    background: #282E24;
+    color: var(--hc-text);
+}
+
+.move-picker-create-submit {
+    background: var(--hc-primary);
+    color: #111609;
+}
+
+.move-picker-create-actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
 }
 
 @media (min-width: 700px) {
@@ -2590,25 +2133,20 @@ body.viewer-open .add-button {
     }
 }
 
-/* =========================================
-   SHARED MODAL BACKDROP
-========================================= */
+
+/* ----shared backdrop----*/
+
 
 .folder-editor-backdrop,
 .delete-confirmation-backdrop {
     position: fixed;
     inset: 0;
-
     z-index: 700;
-
     display: flex;
     justify-content: center;
     align-items: flex-end;
-
     padding: 14px;
-
     background: rgba(0, 0, 0, 0.76);
-
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
 }
@@ -2618,38 +2156,28 @@ body.viewer-open .add-button {
 }
 
 
-/* =========================================
-   FOLDER EDITOR
-========================================= */
+/* ----folder editor----*/
+
 
 .folder-editor-sheet {
     width: 100%;
     max-width: 520px;
     max-height: min(88vh, 760px);
-
     display: flex;
     flex-direction: column;
-
     overflow: hidden;
-
     border: 1px solid var(--hc-border);
     border-radius: 27px;
-
     background: #151A12;
-
     animation: hc-dialog-in 250ms ease;
 }
 
 .folder-editor-handle {
     width: 38px;
     height: 4px;
-
     flex: 0 0 4px;
-
     margin: 14px auto 20px;
-
     border-radius: 10px;
-
     background: rgba(255, 255, 255, 0.23);
 }
 
@@ -2657,7 +2185,6 @@ body.viewer-open .add-button {
 .folder-cover-picker-view {
     min-height: 0;
     overflow-y: auto;
-
     padding: 0 22px 24px;
 }
 
@@ -2671,19 +2198,15 @@ body.viewer-open .add-button {
     display: flex;
     justify-content: space-between;
     align-items: center;
-
     gap: 15px;
-
     margin-bottom: 25px;
 }
 
 .folder-editor-header h2,
 .folder-cover-picker-header h2 {
     margin: 7px 0 0;
-
     font-size: 24px;
     font-weight: 750;
-
     letter-spacing: -0.04em;
 }
 
@@ -2691,32 +2214,23 @@ body.viewer-open .add-button {
 .folder-cover-picker-back {
     width: 43px;
     height: 43px;
-
     flex: 0 0 43px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     border: 1px solid var(--hc-border);
     border-radius: 50%;
-
     background: var(--hc-surface);
     color: var(--hc-text);
-
     font-size: 26px;
     font-weight: 300;
-
     cursor: pointer;
 }
 
 .folder-editor-form label {
     display: block;
-
     margin-bottom: 9px;
-
     color: var(--hc-text-secondary);
-
     font-size: 12px;
     font-weight: 650;
 }
@@ -2724,17 +2238,12 @@ body.viewer-open .add-button {
 .folder-editor-form input {
     width: 100%;
     min-height: 53px;
-
     padding: 0 15px;
-
     border: 1px solid var(--hc-border);
     border-radius: 13px;
-
     outline: none;
-
     background: #20271A;
     color: var(--hc-text);
-
     font-size: 15px;
 }
 
@@ -2748,33 +2257,26 @@ body.viewer-open .add-button {
 
 .folder-cover-heading h3 {
     margin: 6px 0 0;
-
     font-size: 16px;
     font-weight: 650;
 }
 
 .folder-cover-preview {
     position: relative;
-
     width: 100%;
     aspect-ratio: 16 / 8;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     overflow: hidden;
-
     border: 1px solid var(--hc-border);
     border-radius: 16px;
-
     background: var(--hc-surface);
 }
 
 .folder-cover-image {
     width: 100%;
     height: 100%;
-
     object-fit: cover;
 }
 
@@ -2787,7 +2289,6 @@ body.viewer-open .add-button {
     flex-direction: column;
     align-items: center;
     gap: 8px;
-
     color: var(--hc-text-secondary);
 }
 
@@ -2806,11 +2307,8 @@ body.viewer-open .add-button {
 
 .folder-cover-selected-name {
     min-height: 17px;
-
     margin: 9px 0;
-
     overflow-wrap: anywhere;
-
     color: var(--hc-text-secondary);
     font-size: 11px;
 }
@@ -2822,35 +2320,26 @@ body.viewer-open .add-button {
 
 .folder-cover-actions button {
     min-height: 43px;
-
     padding: 0 15px;
-
     border: 1px solid var(--hc-border);
     border-radius: 100px;
-
     background: var(--hc-surface-light);
     color: var(--hc-text);
-
     font-size: 12px;
     font-weight: 650;
-
     cursor: pointer;
 }
 
 .folder-cover-actions .folder-cover-select {
     flex: 1;
-
     border: 0;
-
     background: var(--hc-primary);
     color: #111609;
 }
 
 .folder-editor-error {
     margin: 13px 0 0;
-
     color: #FF8585;
-
     font-size: 12px;
     line-height: 1.5;
 }
@@ -2862,21 +2351,16 @@ body.viewer-open .add-button {
 .folder-editor-actions {
     display: flex;
     gap: 10px;
-
     margin-top: 25px;
 }
 
 .folder-editor-actions button {
     min-height: 49px;
-
     flex: 1;
-
     border: 0;
     border-radius: 100px;
-
     font-size: 13px;
     font-weight: 750;
-
     cursor: pointer;
 }
 
@@ -2896,18 +2380,16 @@ body.viewer-open .add-button {
 }
 
 
-/* Cover picker breadcrumbs */
+/* ----cover picker staff aaaa----*/
+
 
 .folder-cover-picker-breadcrumbs {
     display: flex;
     align-items: center;
     gap: 8px;
-
     margin-bottom: 20px;
-
     overflow-x: auto;
     white-space: nowrap;
-
     scrollbar-width: none;
 }
 
@@ -2917,16 +2399,11 @@ body.viewer-open .add-button {
 
 .folder-cover-crumb {
     flex: 0 0 auto;
-
     padding: 5px 0;
-
     border: 0;
     background: transparent;
-
     color: var(--hc-text-secondary);
-
     font-size: 12px;
-
     cursor: pointer;
 }
 
@@ -2951,19 +2428,14 @@ body.viewer-open .add-button {
 .folder-cover-image-option {
     width: 100%;
     min-height: 64px;
-
     padding: 9px 12px;
-
     display: flex;
     align-items: center;
     gap: 12px;
-
     border: 1px solid var(--hc-border);
     border-radius: 14px;
-
     background: var(--hc-surface);
     color: var(--hc-text);
-
     text-align: left;
     cursor: pointer;
 }
@@ -2977,12 +2449,9 @@ body.viewer-open .add-button {
 .folder-cover-image-option > span:nth-child(2) {
     flex: 1;
     min-width: 0;
-
     overflow: hidden;
-
     font-size: 13px;
     font-weight: 600;
-
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -2996,81 +2465,60 @@ body.viewer-open .add-button {
 .folder-cover-image-option img {
     width: 48px;
     height: 48px;
-
     flex: 0 0 48px;
-
     object-fit: cover;
-
     border-radius: 9px;
 }
 
 .folder-cover-picker-loading,
 .folder-cover-picker-empty {
     padding: 22px 10px;
-
     color: var(--hc-text-secondary);
-
     font-size: 13px;
     line-height: 1.6;
-
     text-align: center;
 }
 
 .delete-confirmation-backdrop {
     z-index: 1100;
-
     align-items: center;
 }
 
 .delete-confirmation-dialog {
     width: 100%;
     max-width: 430px;
-
     padding: 27px 23px 22px;
-
     border: 1px solid var(--hc-border);
     border-radius: 25px;
-
     background: #171B14;
-
     box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
-
     animation: hc-dialog-in 220ms ease;
 }
 
 .delete-warning-icon {
     width: 48px;
     height: 48px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     margin-bottom: 20px;
-
     border-radius: 15px;
-
     background: rgba(255, 80, 80, 0.12);
     color: #FF7777;
-
     font-size: 24px;
     font-weight: 750;
 }
 
 .delete-confirmation-dialog h2 {
     margin: 8px 0 10px;
-
     color: var(--hc-text);
-
     font-size: 24px;
     font-weight: 750;
-
     letter-spacing: -0.04em;
 }
 
 .delete-confirmation-dialog > p {
     color: var(--hc-text-secondary);
-
     font-size: 13px;
     line-height: 1.6;
 }
@@ -3078,23 +2526,17 @@ body.viewer-open .add-button {
 .delete-confirmation-summary {
     margin-top: 18px;
     padding: 14px;
-
     border: 1px solid var(--hc-border);
     border-radius: 14px;
-
     background: var(--hc-surface);
-
     color: var(--hc-text);
-
     font-size: 12px;
     font-weight: 650;
 }
 
 .delete-recursive-warning {
     margin: 10px 0 0;
-
     color: #FF9B91;
-
     font-size: 11px;
     font-weight: 400;
     line-height: 1.55;
@@ -3112,22 +2554,17 @@ body.viewer-open .add-button {
 
 .delete-confirmation-actions {
     margin-top: 24px;
-
     display: flex;
     gap: 10px;
 }
 
 .delete-confirmation-actions button {
     min-height: 49px;
-
     flex: 1;
-
     border: 0;
     border-radius: 100px;
-
     font-size: 13px;
     font-weight: 750;
-
     cursor: pointer;
 }
 
@@ -3165,30 +2602,18 @@ body.viewer-open .add-button {
     pointer-events: none;
 }
 
-.viewer-toolbar {
-    gap: 10px;
-}
-
-.viewer-download-button {
-    padding: 0 16px;
-}
-
 .viewer-share-button,
 .viewer-delete-button {
     width: 48px;
     height: 48px;
     flex: 0 0 48px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 50%;
-
     background: rgba(255,255,255,0.07);
     color: #FFFFFF;
-
     cursor: pointer;
 }
 
@@ -3212,248 +2637,5 @@ body.viewer-open .add-button {
 .viewer-share-button:disabled,
 .viewer-delete-button:disabled {
     opacity: 0.55;
-    cursor: wait;
-}
-
-.move-picker-folder-cover {
-    position: relative;
-
-    width: 46px;
-    height: 46px;
-
-    flex: 0 0 46px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    overflow: hidden;
-
-    border-radius: 14px;
-
-    background: rgba(199, 255, 0, 0.10);
-}
-
-.move-picker-folder-cover img {
-    position: absolute;
-    inset: 0;
-
-    width: 100%;
-    height: 100%;
-
-    object-fit: cover;
-}
-
-.move-picker-folder-cover img[hidden] {
-    display: none !important;
-}
-
-.move-picker-folder-cover .move-picker-folder-icon {
-    width: 100%;
-    height: 100%;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    margin: 0;
-
-    background: transparent;
-
-    color: var(--hc-primary);
-
-    font-size: 31px;
-}
-
-.move-picker-folder-cover .move-picker-folder-icon[hidden] {
-    display: none !important;
-}
-
-.move-picker-create-button {
-    position: absolute;
-
-    right: 20px;
-    bottom: calc(126px + var(--hc-safe-bottom));
-
-    z-index: 5;
-
-    min-height: 51px;
-
-    padding: 0 19px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-
-    border: 1px solid rgba(199, 255, 0, 0.25);
-    border-radius: 100px;
-
-    background: #20291A;
-    color: var(--hc-primary);
-
-    font-size: 13px;
-    font-weight: 700;
-
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
-
-    cursor: pointer;
-
-    transition:
-        transform 160ms ease,
-        background 160ms ease;
-}
-
-.move-picker-create-button > span:first-child {
-    font-size: 23px;
-    font-weight: 400;
-    line-height: 1;
-}
-
-.move-picker-create-button:active {
-    transform: scale(0.95);
-    background: #2A3520;
-}
-
-.move-picker-create-button:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
-.move-picker-create-button[hidden] {
-    display: none !important;
-}
-
-.move-picker-create-backdrop {
-    position: absolute;
-    inset: 0;
-
-    z-index: 20;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    padding: 20px;
-
-    background: rgba(0, 0, 0, 0.76);
-
-    backdrop-filter: blur(7px);
-    -webkit-backdrop-filter: blur(7px);
-}
-
-.move-picker-create-backdrop[hidden] {
-    display: none !important;
-}
-
-.move-picker-create-dialog {
-    width: 100%;
-    max-width: 430px;
-
-    padding: 27px 23px 22px;
-
-    border: 1px solid var(--hc-border);
-    border-radius: 25px;
-
-    background: #171B14;
-
-    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
-
-    animation: hc-dialog-in 220ms ease;
-}
-
-.move-picker-create-dialog h2 {
-    margin: 8px 0 24px;
-
-    color: var(--hc-text);
-
-    font-size: 24px;
-    font-weight: 750;
-
-    letter-spacing: -0.04em;
-}
-
-.move-picker-create-form label {
-    display: block;
-
-    margin-bottom: 9px;
-
-    color: var(--hc-text-secondary);
-
-    font-size: 12px;
-    font-weight: 650;
-}
-
-.move-picker-create-form input {
-    width: 100%;
-    min-height: 53px;
-
-    padding: 0 15px;
-
-    border: 1px solid var(--hc-border);
-    border-radius: 13px;
-
-    outline: none;
-
-    background: #20271A;
-    color: var(--hc-text);
-
-    font-size: 15px;
-}
-
-.move-picker-create-form input:focus {
-    border-color: var(--hc-primary);
-}
-
-.move-picker-create-form input::placeholder {
-    color: var(--hc-text-muted);
-}
-
-.move-picker-create-error {
-    margin: 12px 0 0;
-
-    color: #FF8585;
-
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.move-picker-create-error[hidden] {
-    display: none !important;
-}
-
-.move-picker-create-actions {
-    margin-top: 24px;
-
-    display: flex;
-    gap: 10px;
-}
-
-.move-picker-create-actions button {
-    min-height: 49px;
-
-    flex: 1;
-
-    border: 0;
-    border-radius: 100px;
-
-    font-size: 13px;
-    font-weight: 750;
-
-    cursor: pointer;
-}
-
-.move-picker-create-cancel {
-    background: #282E24;
-    color: var(--hc-text);
-}
-
-.move-picker-create-submit {
-    background: var(--hc-primary);
-    color: #111609;
-}
-
-.move-picker-create-actions button:disabled {
-    opacity: 0.5;
     cursor: wait;
 }
