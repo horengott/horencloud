@@ -149,7 +149,7 @@ export function openImageViewer({
                     class="viewer-delete-button viewer-control"
                     aria-label="eliminar foto"
                 >
-                    <span class="viewer-delete-icon">⌫</span>
+                    <span class="viewer-delete-icon">🗑</span>
                     <span>eliminar</span>
                 </button>
             </div>
