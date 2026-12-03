@@ -1,493 +1,390 @@
-import { listFolders, updateFolder } from "../api/folders.js";
+import { listFolders, createFolder, updateFolder } from "../api/folders.js";
 import { updateFile } from "../api/files.js";
+import { getCachedPreviewUrl } from "../services/gallery.js";
 import { showToast } from "./notifications.js";
 
-
-export function openMovePicker({
-    items,
-    onMoved = async () => {},
-}) {
-    if (!Array.isArray(items) || items.length === 0) {
-        showToast("no hay elementos seleccionados");
-        return;
-    }
-
-    const selectedFolders = new Set(
-        items
-            .filter(item => item.type === "folder")
-            .map(item => item.id)
+export function openMovePicker({ items, onMoved = async () => {} }) {
+    const selectedFolderIds = new Set(
+        items.filter(item => item.type === "folder").map(item => item.id)
     );
 
-    const path = [];
-
+    let path = [];
     let currentFolders = [];
     let requestVersion = 0;
     let busy = false;
     let closed = false;
 
-    const overlay = document.createElement("section");
-
+    const overlay = document.createElement("div");
     overlay.className = "move-picker-overlay";
 
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "Mover elementos");
-
     overlay.innerHTML = `
-        <header class="move-picker-header">
-
-            <button
-                type="button"
-                class="move-picker-back"
-                aria-label="Volver a la carpeta anterior"
-            >
-                ‹
-            </button>
-
-            <div class="move-picker-heading">
-                <p class="eyebrow">ORGANIZACIÓN</p>
-                <h1>Mover a</h1>
+        <div class="move-picker-dialog">
+            <div class="move-picker-header">
+                <div class="move-picker-header-top">
+                    <button class="move-picker-back" type="button" hidden>←</button>
+                    <h2>Mover a</h2>
+                    <button class="move-picker-close" type="button">×</button>
+                </div>
+                <div class="move-picker-breadcrumbs"></div>
             </div>
-
-            <button
-                type="button"
-                class="move-picker-close"
-                aria-label="Cerrar"
-            >
-                ×
-            </button>
-
-        </header>
-
-
-        <main class="move-picker-main">
-
-            <div
-                class="move-picker-breadcrumbs"
-                aria-label="Destino actual"
-            ></div>
-
-            <div class="move-picker-description">
-                Selecciona la carpeta de destino.
+            <div class="move-picker-list"></div>
+            <div class="move-picker-footer">
+                <button class="move-picker-cancel" type="button">Cancelar</button>
+                <button class="move-picker-confirm" type="button">Mover aquí</button>
             </div>
-
-            <div class="move-picker-folders"></div>
-
-            <div
-                class="move-picker-error"
-                role="alert"
-                hidden
-            ></div>
-
-        </main>
-
-
-        <footer class="move-picker-footer">
-
-            <div class="move-picker-current-destination">
-                <span>DESTINO</span>
-                <strong data-destination-name>Galería</strong>
-            </div>
-
-            <button
-                type="button"
-                class="move-picker-confirm"
-            >
-                <span>Mover aquí</span>
-                <span>↗</span>
-            </button>
-
-        </footer>
+        </div>
     `;
 
     document.body.appendChild(overlay);
 
+    const dialog = overlay.querySelector(".move-picker-dialog");
     const backButton = overlay.querySelector(".move-picker-back");
     const closeButton = overlay.querySelector(".move-picker-close");
+    const breadcrumbs = overlay.querySelector(".move-picker-breadcrumbs");
+    const folderList = overlay.querySelector(".move-picker-list");
+    const cancelButton = overlay.querySelector(".move-picker-cancel");
+    const confirmButton = overlay.querySelector(".move-picker-confirm");
 
-    const breadcrumbsElement = overlay.querySelector(
-        ".move-picker-breadcrumbs"
-    );
+    const createButton = document.createElement("button");
+    createButton.className = "move-picker-create-button";
+    createButton.type = "button";
+    createButton.innerHTML = `<span>+</span><span>Nueva carpeta</span>`;
+    createButton.hidden = true;
+    dialog.appendChild(createButton);
 
-    const foldersElement = overlay.querySelector(
-        ".move-picker-folders"
-    );
+    const createBackdrop = document.createElement("div");
+    createBackdrop.className = "move-picker-create-backdrop";
+    createBackdrop.hidden = true;
 
-    const errorElement = overlay.querySelector(
-        ".move-picker-error"
-    );
+    createBackdrop.innerHTML = `
+        <div class="move-picker-create-dialog">
+            <h2>Nueva carpeta</h2>
+            <form class="move-picker-create-form">
+                <label for="move-picker-folder-name">Nombre</label>
+                <input
+                    id="move-picker-folder-name"
+                    type="text"
+                    maxlength="100"
+                    placeholder="Nombre de carpeta"
+                    autocomplete="off"
+                    required
+                >
+                <p class="move-picker-create-error" hidden></p>
+                <div class="move-picker-create-actions">
+                    <button class="move-picker-create-cancel" type="button">Cancelar</button>
+                    <button class="move-picker-create-submit" type="submit">Crear carpeta</button>
+                </div>
+            </form>
+        </div>
+    `;
 
-    const destinationName = overlay.querySelector(
-        "[data-destination-name]"
-    );
+    dialog.appendChild(createBackdrop);
 
-    const confirmButton = overlay.querySelector(
-        ".move-picker-confirm"
-    );
-
+    const createForm = createBackdrop.querySelector("form");
+    const createInput = createForm.querySelector("input");
+    const createError = createForm.querySelector(".move-picker-create-error");
+    const createCancelButton = createForm.querySelector(".move-picker-create-cancel");
+    const createSubmitButton = createForm.querySelector(".move-picker-create-submit");
 
     function getCurrentFolderId() {
-        return path.at(-1)?.id ?? null;
+        return path.length ? path[path.length - 1].id : null;
     }
 
+    function close() {
+        if (closed) return;
 
-    function getCurrentFolderName() {
-        return path.at(-1)?.name ?? "Galería";
+        closed = true;
+        requestVersion++;
+        document.removeEventListener("keydown", handleKeydown);
+        overlay.remove();
     }
 
-
-    function isAlreadyInDestination(item) {
-        const currentId = getCurrentFolderId();
-
-        if (item.type === "folder") {
-            return item.parent_id === currentId;
-        }
-
-        return item.folder_id === currentId;
-    }
-
-
-    function updateControls() {
-        const targetId = getCurrentFolderId();
-
-        const targetIsSelectedFolder =
-            targetId !== null && selectedFolders.has(targetId);
-
-        const allAlreadyThere = items.every(
-            isAlreadyInDestination
-        );
-
-        confirmButton.disabled =
-            busy ||
-            targetIsSelectedFolder ||
-            allAlreadyThere;
-
-        backButton.disabled = busy || path.length === 0;
-
-        destinationName.textContent = getCurrentFolderName();
-
-        const count = items.length;
-
-        confirmButton.querySelector("span:first-child").textContent =
-            busy
-                ? "moviendo..."
-                : allAlreadyThere
-                    ? "ya están aquí"
-                    : `mover ${count === 1 ? "" : `${count} elementos`} aquí`;
-    }
-
-
-    function showError(message) {
-        errorElement.textContent = message;
-        errorElement.hidden = false;
-    }
-
-
-    function renderBreadcrumbs() {
-        breadcrumbsElement.replaceChildren();
-
-        const rootButton = document.createElement("button");
-
-        rootButton.type = "button";
-        rootButton.className = "move-picker-crumb";
-        rootButton.textContent = "Galería";
-
-        rootButton.addEventListener("click", () => {
-            path.length = 0;
-            void renderCurrentFolder();
-        });
-
-        breadcrumbsElement.appendChild(rootButton);
-
-        path.forEach((folder, index) => {
-            const separator = document.createElement("span");
-
-            separator.className = "move-picker-separator";
-            separator.textContent = "/";
-
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.className = "move-picker-crumb";
-            button.textContent = folder.name;
-
-            if (index === path.length - 1) {
-                button.classList.add("is-current");
-                button.disabled = true;
-            } else {
-                button.addEventListener("click", () => {
-                    path.splice(index + 1);
-                    void renderCurrentFolder();
-                });
+    function handleKeydown(event) {
+        if (event.key === "Escape") {
+            if (!createBackdrop.hidden) {
+                closeCreateDialog();
+                return;
             }
 
-            breadcrumbsElement.append(separator, button);
-        });
+            close();
+        }
     }
 
-
     function createFolderRow(folder) {
-        const button = document.createElement("button");
+        const row = document.createElement("button");
+        row.className = "move-picker-folder-row";
+        row.type = "button";
 
-        button.type = "button";
-        button.className = "move-picker-folder";
+        const cover = document.createElement("div");
+        cover.className = "move-picker-folder-cover";
 
-        const isSelectedFolder = selectedFolders.has(folder.id);
-
-        button.disabled = busy || isSelectedFolder;
+        const image = document.createElement("img");
+        image.alt = "";
+        image.hidden = true;
 
         const icon = document.createElement("span");
         icon.className = "move-picker-folder-icon";
         icon.textContent = "▱";
 
-        const information = document.createElement("span");
-        information.className = "move-picker-folder-information";
+        cover.append(image, icon);
 
-        const name = document.createElement("strong");
+        const name = document.createElement("span");
+        name.className = "move-picker-folder-name";
         name.textContent = folder.name;
-
-        const description = document.createElement("small");
-        description.textContent = isSelectedFolder
-            ? "No puedes entrar en una carpeta que estás moviendo"
-            : "Abrir carpeta";
-
-        information.append(name, description);
 
         const arrow = document.createElement("span");
         arrow.className = "move-picker-folder-arrow";
-        arrow.textContent = isSelectedFolder ? "—" : "›";
+        arrow.textContent = "›";
 
-        button.append(icon, information, arrow);
+        row.append(cover, name, arrow);
 
-        button.addEventListener("click", () => {
-            if (button.disabled) return;
+        if (folder.cover_file_id) {
+            image.addEventListener("load", () => {
+                image.hidden = false;
+                icon.hidden = true;
+            });
+
+            image.addEventListener("error", () => {
+                image.hidden = true;
+                icon.hidden = false;
+            });
+
+            getCachedPreviewUrl(folder.cover_file_id)
+                .then(url => {
+                    if (!url || closed || !image.isConnected) return;
+
+                    image.src = url;
+
+                    if (image.complete && image.naturalWidth > 0) {
+                        image.hidden = false;
+                        icon.hidden = true;
+                    }
+                })
+                .catch(() => {
+                    image.hidden = true;
+                    icon.hidden = false;
+                });
+        }
+
+        row.addEventListener("click", () => {
+            if (busy || closed) return;
 
             path.push({
                 id: folder.id,
-                name: folder.name,
+                name: folder.name
             });
 
-            void renderCurrentFolder();
+            renderCurrentFolder();
         });
 
-        return button;
+        return row;
     }
 
+    function renderBreadcrumbs() {
+        breadcrumbs.replaceChildren();
+
+        const root = document.createElement("button");
+        root.type = "button";
+        root.className = "move-picker-breadcrumb";
+        root.textContent = "Mi nube";
+
+        root.addEventListener("click", () => {
+            if (busy) return;
+            path = [];
+            renderCurrentFolder();
+        });
+
+        breadcrumbs.appendChild(root);
+
+        path.forEach((folder, index) => {
+            const separator = document.createElement("span");
+            separator.className = "move-picker-breadcrumb-separator";
+            separator.textContent = "/";
+            breadcrumbs.appendChild(separator);
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "move-picker-breadcrumb";
+            button.textContent = folder.name;
+
+            button.addEventListener("click", () => {
+                if (busy) return;
+                path = path.slice(0, index + 1);
+                renderCurrentFolder();
+            });
+
+            breadcrumbs.appendChild(button);
+        });
+    }
 
     async function renderCurrentFolder() {
         const version = ++requestVersion;
 
-        foldersElement.replaceChildren();
-
-        errorElement.hidden = true;
-
-        const loading = document.createElement("p");
-
-        loading.className = "move-picker-loading";
-        loading.textContent = "Cargando carpetas...";
-
-        foldersElement.appendChild(loading);
+        backButton.hidden = path.length === 0;
+        createButton.hidden = path.length === 0;
+        confirmButton.disabled = busy;
 
         renderBreadcrumbs();
-        updateControls();
+
+        folderList.replaceChildren();
+
+        const loading = document.createElement("div");
+        loading.className = "move-picker-empty";
+        loading.textContent = "Cargando carpetas...";
+        folderList.appendChild(loading);
 
         try {
-            currentFolders = await listFolders(getCurrentFolderId());
+            const folders = await listFolders(getCurrentFolderId());
 
             if (closed || version !== requestVersion) return;
 
-            foldersElement.replaceChildren();
+            currentFolders = folders.filter(
+                folder => !selectedFolderIds.has(folder.id)
+            );
 
-            if (currentFolders.length === 0) {
+            folderList.replaceChildren();
+
+            if (!currentFolders.length) {
                 const empty = document.createElement("div");
-
                 empty.className = "move-picker-empty";
-                empty.textContent = path.length === 0
-                    ? "No tienes carpetas en la raíz."
-                    : "Esta carpeta no contiene subcarpetas.";
-
-                foldersElement.appendChild(empty);
-
+                empty.textContent = "No hay carpetas aquí";
+                folderList.appendChild(empty);
             } else {
-                const fragment = document.createDocumentFragment();
-
-                for (const folder of currentFolders) {
-                    fragment.appendChild(
-                        createFolderRow(folder)
-                    );
-                }
-
-                foldersElement.appendChild(fragment);
+                currentFolders.forEach(folder => {
+                    folderList.appendChild(createFolderRow(folder));
+                });
             }
-
         } catch (error) {
             if (closed || version !== requestVersion) return;
 
-            console.error("cant load destination folders:", error);
+            folderList.replaceChildren();
 
-            foldersElement.replaceChildren();
-
-            showError(
-                error.message || "no se han podido cargar las carpetas"
-            );
-
-        } finally {
-            if (!closed && version === requestVersion) {
-                updateControls();
-            }
+            const message = document.createElement("div");
+            message.className = "move-picker-empty";
+            message.textContent = "No se han podido cargar las carpetas";
+            folderList.appendChild(message);
         }
     }
 
+    function openCreateDialog() {
+        if (busy || closed) return;
 
-    async function moveSelectedItems() {
+        createInput.value = "";
+        createError.hidden = true;
+        createError.textContent = "";
+        createBackdrop.hidden = false;
+        createInput.focus();
+    }
+
+    function closeCreateDialog() {
+        createBackdrop.hidden = true;
+    }
+
+    async function handleCreateFolder(event) {
+        event.preventDefault();
+
+        const name = createInput.value.trim();
+
+        if (!name || busy) return;
+
+        busy = true;
+        createSubmitButton.disabled = true;
+        createCancelButton.disabled = true;
+        createInput.disabled = true;
+        createError.hidden = true;
+
+        try {
+            await createFolder(name, getCurrentFolderId());
+
+            closeCreateDialog();
+            showToast("carpeta creada");
+            await renderCurrentFolder();
+        } catch (error) {
+            createError.textContent =
+                error.message || "No se ha podido crear carpeta";
+            createError.hidden = false;
+        } finally {
+            busy = false;
+            createSubmitButton.disabled = false;
+            createCancelButton.disabled = false;
+            createInput.disabled = false;
+        }
+    }
+
+    async function moveItems() {
         if (busy || closed) return;
 
         const destinationId = getCurrentFolderId();
 
-        if (
-            destinationId !== null &&
-            selectedFolders.has(destinationId)
-        ) {
-            showError("no se puede mover una carpeta dentro de si misma");
-            return;
-        }
-
-        const itemsToMove = items.filter(
-            item => !isAlreadyInDestination(item)
-        );
-
-        if (itemsToMove.length === 0) {
-            showToast("elementos ya están en esta ubicación");
-            return;
-        }
-
         busy = true;
+        confirmButton.disabled = true;
+        cancelButton.disabled = true;
+        closeButton.disabled = true;
+        backButton.disabled = true;
+        createButton.disabled = true;
 
-        errorElement.hidden = true;
-        updateControls();
+        confirmButton.textContent = "Moviendo...";
 
-        const failures = [];
-        let movedCount = 0;
+        const failedItems = [];
 
-        try {
-            for (const item of itemsToMove) {
-                try {
-                    if (item.type === "folder") {
-                        await updateFolder(item.id, {
-                            parent_id: destinationId,
-                        });
-
-                    } else if (item.type === "file") {
-                        await updateFile(item.id, {
-                            folder_id: destinationId,
-                        });
-
-                    } else {
-                        throw new Error("tipo de elemento desconocido");
-                    }
-
-                    movedCount++;
-
-                } catch (error) {
-                    console.error(
-                        `Could not move ${item.name}:`,
-                        error
-                    );
-
-                    failures.push({
-                        name: item.name,
-                        message: error.message,
+        for (const item of items) {
+            try {
+                if (item.type === "folder") {
+                    await updateFolder(item.id, {
+                        parent_id: destinationId
+                    });
+                } else {
+                    await updateFile(item.id, {
+                        folder_id: destinationId
                     });
                 }
-            }
-
-        } finally {
-            busy = false;
-        }
-
-        if (movedCount > 0) {
-            close();
-
-            try {
-                await onMoved();
-
             } catch (error) {
-                console.error("gallery refresh failed:", error);
+                failedItems.push(item);
             }
-
-            if (failures.length === 0) {
-                showToast(
-                    movedCount === 1
-                        ? "elemento movido correctamente"
-                        : `${movedCount} elementos movidos correctamente`
-                );
-
-            } else {
-                showToast(
-                    `${movedCount} movidos; ${failures.length} no se ha podido mover`,
-                    4500
-                );
-
-                console.warn("move errors:", failures);
-            }
-
-            return;
         }
 
-        updateControls();
+        close();
 
-        const firstFailure = failures[0];
+        if (failedItems.length === 0) {
+            showToast("elementos movidos");
+        } else if (failedItems.length === items.length) {
+            showToast("no se han podido mover elementos");
+        } else {
+            showToast("algunos elementos no se han podido mover");
+        }
 
-        showError(
-            firstFailure?.message ||
-            "no se ha podido mover elementos"
-        );
+        await onMoved();
     }
-
 
     backButton.addEventListener("click", () => {
-        if (busy || path.length === 0) return;
+        if (busy || !path.length) return;
 
         path.pop();
-
-        void renderCurrentFolder();
+        renderCurrentFolder();
     });
 
+    closeButton.addEventListener("click", close);
+    cancelButton.addEventListener("click", close);
+    confirmButton.addEventListener("click", moveItems);
+    createButton.addEventListener("click", openCreateDialog);
+    createCancelButton.addEventListener("click", closeCreateDialog);
+    createForm.addEventListener("submit", handleCreateFolder);
 
-    function close() {
-        if (closed || busy) return;
+    createBackdrop.addEventListener("click", event => {
+        if (event.target === createBackdrop) {
+            closeCreateDialog();
+        }
+    });
 
-        closed = true;
-        requestVersion++;
-
-        document.removeEventListener("keydown", handleEscape);
-
-        overlay.remove();
-    }
-
-
-    function handleEscape(event) {
-        if (event.key === "Escape") {
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) {
             close();
         }
-    }
+    });
 
+    document.addEventListener("keydown", handleKeydown);
 
-    closeButton.addEventListener("click", close);
+    renderCurrentFolder();
 
-    confirmButton.addEventListener(
-        "click",
-        () => {
-            void moveSelectedItems();
-        }
-    );
-
-    document.addEventListener("keydown", handleEscape);
-
-
-    void renderCurrentFolder();
-
-    return {
-        close,
-    };
+    return { close };
 }

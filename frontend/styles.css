@@ -3214,3 +3214,246 @@ body.viewer-open .add-button {
     opacity: 0.55;
     cursor: wait;
 }
+
+.move-picker-folder-cover {
+    position: relative;
+
+    width: 46px;
+    height: 46px;
+
+    flex: 0 0 46px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+    border-radius: 14px;
+
+    background: rgba(199, 255, 0, 0.10);
+}
+
+.move-picker-folder-cover img {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+}
+
+.move-picker-folder-cover img[hidden] {
+    display: none !important;
+}
+
+.move-picker-folder-cover .move-picker-folder-icon {
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0;
+
+    background: transparent;
+
+    color: var(--hc-primary);
+
+    font-size: 31px;
+}
+
+.move-picker-folder-cover .move-picker-folder-icon[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-button {
+    position: absolute;
+
+    right: 20px;
+    bottom: calc(126px + var(--hc-safe-bottom));
+
+    z-index: 5;
+
+    min-height: 51px;
+
+    padding: 0 19px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    border: 1px solid rgba(199, 255, 0, 0.25);
+    border-radius: 100px;
+
+    background: #20291A;
+    color: var(--hc-primary);
+
+    font-size: 13px;
+    font-weight: 700;
+
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+
+    cursor: pointer;
+
+    transition:
+        transform 160ms ease,
+        background 160ms ease;
+}
+
+.move-picker-create-button > span:first-child {
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.move-picker-create-button:active {
+    transform: scale(0.95);
+    background: #2A3520;
+}
+
+.move-picker-create-button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.move-picker-create-button[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-backdrop {
+    position: absolute;
+    inset: 0;
+
+    z-index: 20;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+
+    background: rgba(0, 0, 0, 0.76);
+
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+
+.move-picker-create-backdrop[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-dialog {
+    width: 100%;
+    max-width: 430px;
+
+    padding: 27px 23px 22px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 25px;
+
+    background: #171B14;
+
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
+
+    animation: hc-dialog-in 220ms ease;
+}
+
+.move-picker-create-dialog h2 {
+    margin: 8px 0 24px;
+
+    color: var(--hc-text);
+
+    font-size: 24px;
+    font-weight: 750;
+
+    letter-spacing: -0.04em;
+}
+
+.move-picker-create-form label {
+    display: block;
+
+    margin-bottom: 9px;
+
+    color: var(--hc-text-secondary);
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.move-picker-create-form input {
+    width: 100%;
+    min-height: 53px;
+
+    padding: 0 15px;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 13px;
+
+    outline: none;
+
+    background: #20271A;
+    color: var(--hc-text);
+
+    font-size: 15px;
+}
+
+.move-picker-create-form input:focus {
+    border-color: var(--hc-primary);
+}
+
+.move-picker-create-form input::placeholder {
+    color: var(--hc-text-muted);
+}
+
+.move-picker-create-error {
+    margin: 12px 0 0;
+
+    color: #FF8585;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.move-picker-create-error[hidden] {
+    display: none !important;
+}
+
+.move-picker-create-actions {
+    margin-top: 24px;
+
+    display: flex;
+    gap: 10px;
+}
+
+.move-picker-create-actions button {
+    min-height: 49px;
+
+    flex: 1;
+
+    border: 0;
+    border-radius: 100px;
+
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+}
+
+.move-picker-create-cancel {
+    background: #282E24;
+    color: var(--hc-text);
+}
+
+.move-picker-create-submit {
+    background: var(--hc-primary);
+    color: #111609;
+}
+
+.move-picker-create-actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
