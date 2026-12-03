@@ -1,7 +1,9 @@
 import { getCachedPreviewUrl } from "../services/gallery.js";
 import { downloadFile } from "../services/download.js";
+import { getDownloadUrl } from "../api/files.js";
 import { showToast } from "./notifications.js";
 import { TELEGRAM_WEBAPP } from "../config.js";
+import { openDeleteConfirmation } from "./deleteConfirmation.js";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -13,6 +15,7 @@ export function openImageViewer({
     files,
     initialFileId,
     canGoBack = false,
+    onRefresh = async () => {},
 }) {
     const imageFiles = files.filter(
         file => file.mime_type?.startsWith("image/")
@@ -39,6 +42,8 @@ export function openImageViewer({
     let gesture = null;
     let pinch = null;
     let lastTap = null;
+    let tapTimer = null;
+    let navigationVisible = true;
 
     let loadVersion = 0;
     let isClosed = false;
@@ -129,6 +134,24 @@ export function openImageViewer({
                     <span class="viewer-download-icon">↓</span>
                     <span>descargar</span>
                 </button>
+
+                <button
+                    type="button"
+                    class="viewer-share-button viewer-control"
+                    aria-label="compartir foto"
+                >
+                    <span class="viewer-share-icon">↗</span>
+                    <span>compartir</span>
+                </button>
+
+                <button
+                    type="button"
+                    class="viewer-delete-button viewer-control"
+                    aria-label="eliminar foto"
+                >
+                    <span class="viewer-delete-icon">⌫</span>
+                    <span>eliminar</span>
+                </button>
             </div>
         </footer>
     `;
@@ -163,6 +186,30 @@ export function openImageViewer({
     const downloadButton = overlay.querySelector(
         ".viewer-download-button"
     );
+
+    const shareButton = overlay.querySelector(
+        ".viewer-share-button"
+    );
+
+    const deleteButton = overlay.querySelector(
+        ".viewer-delete-button"
+    );
+
+    function setNavigationVisible(visible) {
+        navigationVisible = visible;
+
+        overlay.classList.toggle(
+            "viewer-navigation-hidden",
+            !visible
+        );
+    }
+
+    function clearTapTimer() {
+        if (tapTimer !== null) {
+            clearTimeout(tapTimer);
+            tapTimer = null;
+        }
+    }
 
     function getContainedDimensions() {
         const viewportWidth = viewport.clientWidth;
@@ -363,6 +410,8 @@ export function openImageViewer({
 
         currentIndex = index;
 
+        clearTapTimer();
+        setNavigationVisible(true);
         resetZoom();
 
         pointers.clear();
@@ -510,6 +559,9 @@ export function openImageViewer({
 
                 startX: translateX,
                 startY: translateY,
+                target: event.target.closest?.(".viewer-nav-button")
+                    ? "navigation"
+                    : "content",
             };
 
             return;
@@ -623,8 +675,8 @@ export function openImageViewer({
         const wasDismissSwipe =
             scale === MIN_ZOOM &&
             !gesture.hadMultiplePointers &&
-            deltaY > 100 &&
-            deltaY > Math.abs(deltaX) * 1.3;
+            Math.abs(deltaY) > 100 &&
+            Math.abs(deltaY) > Math.abs(deltaX) * 1.3;
 
         const wasHorizontalSwipe =
             Math.abs(deltaX) > SWIPE_THRESHOLD &&
@@ -639,23 +691,41 @@ export function openImageViewer({
         }
 
         if (wasTap) {
-            const now = Date.now();
-
-            if (
-                lastTap &&
-                now - lastTap.time < DOUBLE_TAP_INTERVAL &&
-                distanceBetween(lastTap.point, point) < 35
-            ) {
+            if (gesture.target === "navigation") {
                 lastTap = null;
-                toggleZoom(point);
+                clearTapTimer();
             } else {
-                lastTap = {
-                    time: now,
-                    point,
-                };
+                const now = Date.now();
+
+                if (
+                    lastTap &&
+                    now - lastTap.time < DOUBLE_TAP_INTERVAL &&
+                    distanceBetween(lastTap.point, point) < 35
+                ) {
+                    clearTapTimer();
+                    lastTap = null;
+                    toggleZoom(point);
+                } else {
+                    clearTapTimer();
+
+                    lastTap = {
+                        time: now,
+                        point,
+                    };
+
+                    tapTimer = setTimeout(() => {
+                        if (isClosed || !lastTap) return;
+
+                        setNavigationVisible(!navigationVisible);
+                        lastTap = null;
+                        tapTimer = null;
+                    }, DOUBLE_TAP_INTERVAL);
+                }
             }
         } else if (wasHorizontalSwipe && scale === MIN_ZOOM) {
+            clearTapTimer();
             lastTap = null;
+            setNavigationVisible(true);
 
             if (deltaX < 0) {
                 nextImage();
@@ -711,6 +781,80 @@ export function openImageViewer({
         }
     });
 
+    shareButton.addEventListener("click", async () => {
+        const file = imageFiles[currentIndex];
+
+        if (
+            typeof navigator.share !== "function" ||
+            typeof navigator.canShare !== "function"
+        ) {
+            showToast("compartir no está disponible en este dispositivo");
+            return;
+        }
+
+        shareButton.disabled = true;
+
+        try {
+            const downloadData = await getDownloadUrl(file.id);
+
+            if (!downloadData?.download_url) {
+                throw new Error("no se ha podido obtener archivo");
+            }
+
+            const response = await fetch(downloadData.download_url);
+
+            if (!response.ok) {
+                throw new Error("no se ha podido descargar archivo para compartir");
+            }
+
+            const blob = await response.blob();
+
+            const sharedFile = new File(
+                [blob],
+                file.name,
+                {
+                    type: file.mime_type || blob.type || "application/octet-stream",
+                }
+            );
+
+            if (!navigator.canShare({ files: [sharedFile] })) {
+                throw new Error("este dispositivo no permite compartir archivos");
+            }
+
+            await navigator.share({
+                files: [sharedFile],
+                title: file.name,
+            });
+        } catch (error) {
+            if (error.name === "AbortError") return;
+
+            console.error("share failed", error);
+
+            showToast(
+                error.message || "no se ha podido compartir archivo"
+            );
+        } finally {
+            shareButton.disabled = false;
+        }
+    });
+
+    deleteButton.addEventListener("click", () => {
+        const file = imageFiles[currentIndex];
+
+        openDeleteConfirmation({
+            items: [
+                {
+                    ...file,
+                    type: "file",
+                },
+            ],
+            onDeleted: async () => {
+                closeViewer();
+                await onRefresh();
+            },
+        });
+    });
+
     function handleKeydown(event) {
         if (event.key === "Escape") {
             event.preventDefault();
@@ -744,6 +888,9 @@ export function openImageViewer({
         if (isClosed) return;
 
         isClosed = true;
+
+        clearTapTimer();
+        lastTap = null;
 
         loadVersion++;
         activeImageUrl = null;

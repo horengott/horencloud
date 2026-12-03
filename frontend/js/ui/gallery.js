@@ -546,6 +546,7 @@ export async function renderGallery(
                 files: contents.files,
                 initialFileId: file.id,
                 canGoBack: Boolean(folderId),
+                onRefresh,
             });
 
             return;
