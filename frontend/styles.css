@@ -3017,7 +3017,7 @@ body.viewer-open .add-button {
 }
 
 .delete-confirmation-backdrop {
-    z-index: 750;
+    z-index: 1100;
 
     align-items: center;
 }
