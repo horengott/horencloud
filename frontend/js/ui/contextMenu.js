@@ -102,7 +102,7 @@ export function initializeContextMenu(
             id: "delete",
             label: "Eliminar",
             description: "Eliminar este elemento",
-            icon: "⌫",
+            icon: "🗑",
             destructive: true,
         },
     ];

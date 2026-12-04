@@ -3,7 +3,7 @@ const CARD_SELECTOR = [
     ".file-card[data-file-id]",
 ].join(", ");
 
-const DRAG_THRESHOLD = 8;
+const DRAG_THRESHOLD = 6;
 
 
 export function initializeSelection(
@@ -34,7 +34,8 @@ export function initializeSelection(
     let active = false;
     let busy = false;
 
-    let pointerState = null;
+    let gesture = null;
+
     let suppressNextClick = false;
     let suppressClickTimer = null;
 
@@ -137,39 +138,6 @@ export function initializeSelection(
     }
 
 
-    function applyDragSelection(card) {
-        if (!active || busy || !pointerState) return;
-
-        const item = resolveItem(card);
-
-        if (!item) return;
-
-        const key = getKey(item);
-
-        if (pointerState.visited.has(key)) return;
-
-        pointerState.visited.add(key);
-
-        if (pointerState.mode === "select") {
-            if (selected.has(key)) return;
-
-            selected.set(key, item);
-
-        } else {
-            if (!selected.has(key)) return;
-
-            selected.delete(key);
-        }
-
-        updateUI();
-    }
-
-
-    function resetPointerState() {
-        pointerState = null;
-    }
-
-
     function resetClickSuppression() {
         clearTimeout(suppressClickTimer);
 
@@ -178,7 +146,7 @@ export function initializeSelection(
     }
 
 
-    function suppressDragClick() {
+    function suppressGestureClick() {
         resetClickSuppression();
 
         suppressNextClick = true;
@@ -190,10 +158,19 @@ export function initializeSelection(
     }
 
 
-    function exit() {
-        if (busy) return;
+    function resetGesture() {
+        const previousGesture = gesture;
 
-        clear();
+        gesture = null;
+
+        if (
+            previousGesture?.source === "mouse" &&
+            galleryScreen.hasPointerCapture(previousGesture.id)
+        ) {
+            galleryScreen.releasePointerCapture(
+                previousGesture.id
+            );
+        }
     }
 
 
@@ -202,51 +179,80 @@ export function initializeSelection(
 
         selected.clear();
 
-        resetPointerState();
+        resetGesture();
         resetClickSuppression();
 
         updateUI();
     }
 
 
-    function handlePointerDown(event) {
-        if (!active || busy) return;
+    function exit() {
+        if (busy) return;
 
-        if (!event.isPrimary) return;
+        clear();
+    }
 
-        if (event.pointerType === "mouse" && event.button !== 0) {
-            return;
-        }
 
-        resetClickSuppression();
-
-        const card = getCard(event.target);
-
-        if (!card) return;
+    function startGesture(source, id, x, y, card) {
+        if (!active || busy || !card) return;
 
         const item = resolveItem(card);
 
         if (!item) return;
 
-        pointerState = {
-            pointerId: event.pointerId,
+        gesture = {
+            source,
+            id,
 
-            startX: event.clientX,
-            startY: event.clientY,
+            startX: x,
+            startY: y,
 
-            lastX: event.clientX,
-            lastY: event.clientY,
+            lastX: x,
+            lastY: y,
 
             startCard: card,
 
-            dragging: false,
+            mode: "pending",
 
-            mode: selected.has(getKey(item))
+            // Selection or deselection.
+            selectionMode: selected.has(getKey(item))
                 ? "deselect"
                 : "select",
 
             visited: new Set(),
         };
+    }
+
+
+    function applyDragSelection(card) {
+        if (!active || busy || !gesture || !card) {
+            return false;
+        }
+
+        const item = resolveItem(card);
+
+        if (!item) return false;
+
+        const key = getKey(item);
+
+        if (gesture.visited.has(key)) {
+            return false;
+        }
+
+        gesture.visited.add(key);
+
+        if (gesture.selectionMode === "select") {
+            if (selected.has(key)) return false;
+
+            selected.set(key, item);
+
+        } else {
+            if (!selected.has(key)) return false;
+
+            selected.delete(key);
+        }
+
+        return true;
     }
 
 
@@ -263,8 +269,10 @@ export function initializeSelection(
 
         const steps = Math.max(
             1,
-            Math.ceil(distance / 12)
+            Math.ceil(distance / 10)
         );
+
+        let changed = false;
 
         for (let step = 1; step <= steps; step++) {
             const progress = step / steps;
@@ -277,94 +285,337 @@ export function initializeSelection(
 
             const card = getCardAtPoint(x, y);
 
-            if (card) {
-                applyDragSelection(card);
+            if (card && applyDragSelection(card)) {
+                changed = true;
             }
+        }
+
+        return changed;
+    }
+
+
+    function resolveGestureMode(x, y) {
+        if (!gesture) return;
+
+        // Once the mode is decided, it never changes
+        // until the finger is lifted.
+        if (gesture.mode !== "pending") return;
+
+        const deltaX = x - gesture.startX;
+        const deltaY = y - gesture.startY;
+
+        const absX = Math.abs(deltaX);
+        const absY = Math.abs(deltaY);
+
+        if (
+            absX < DRAG_THRESHOLD &&
+            absY < DRAG_THRESHOLD
+        ) {
+            return;
+        }
+
+        if (absY > absX) {
+            gesture.mode = "scroll";
+
+        } else {
+            gesture.mode = "selection";
         }
     }
 
-    
+
+    function updateDrag(x, y) {
+        if (!gesture || gesture.mode !== "selection") {
+            return;
+        }
+
+        const startChanged = applyDragSelection(
+            gesture.startCard
+        );
+
+        const pathChanged = applySelectionBetweenPoints(
+            gesture.lastX,
+            gesture.lastY,
+            x,
+            y
+        );
+
+        gesture.lastX = x;
+        gesture.lastY = y;
+
+        if (startChanged || pathChanged) {
+            updateUI();
+        }
+    }
+
+
+    function handleTouchStart(event) {
+        resetClickSuppression();
+
+        if (!active || busy) return;
+
+        if (event.touches.length !== 1) {
+            resetGesture();
+            return;
+        }
+
+        const touch = event.changedTouches[0];
+
+        const card = getCard(event.target);
+
+        if (!card || !touch) return;
+
+        startGesture(
+            "touch",
+            touch.identifier,
+            touch.clientX,
+            touch.clientY,
+            card
+        );
+    }
+
+
+    function handleTouchMove(event) {
+        if (!gesture || gesture.source !== "touch") return;
+
+        if (!active || busy) return;
+
+        if (event.touches.length !== 1) {
+            resetGesture();
+            return;
+        }
+
+        const touch = Array.from(event.touches).find(
+            item => item.identifier === gesture.id
+        );
+
+        if (!touch) return;
+
+        resolveGestureMode(
+            touch.clientX,
+            touch.clientY
+        );
+
+        if (gesture.mode === "scroll") {
+            return;
+        }
+
+        if (gesture.mode !== "selection") {
+            return;
+        }
+
+        if (!event.cancelable) {
+            resetGesture();
+            return;
+        }
+
+        event.preventDefault();
+
+        updateDrag(
+            touch.clientX,
+            touch.clientY
+        );
+    }
+
+
+    function handleTouchEnd(event) {
+        if (!gesture || gesture.source !== "touch") return;
+
+        const touch = Array.from(event.changedTouches).find(
+            item => item.identifier === gesture.id
+        );
+
+        if (!touch) return;
+
+        if (gesture.mode === "selection") {
+            updateDrag(
+                touch.clientX,
+                touch.clientY
+            );
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+
+            suppressGestureClick();
+
+        } else if (gesture.mode === "scroll") {
+            suppressGestureClick();
+        }
+
+        resetGesture();
+    }
+
+
+    function handleTouchCancel() {
+        if (gesture?.source !== "touch") return;
+
+        if (gesture.mode === "selection") {
+            suppressGestureClick();
+        }
+
+        resetGesture();
+    }
+
+
+    galleryScreen.addEventListener(
+        "touchstart",
+        handleTouchStart,
+        {
+            capture: true,
+            passive: true,
+        }
+    );
+
+    galleryScreen.addEventListener(
+        "touchmove",
+        handleTouchMove,
+        {
+            capture: true,
+            passive: false,
+        }
+    );
+
+    galleryScreen.addEventListener(
+        "touchend",
+        handleTouchEnd,
+        {
+            capture: true,
+            passive: false,
+        }
+    );
+
+    galleryScreen.addEventListener(
+        "touchcancel",
+        handleTouchCancel,
+        true
+    );
+
+
+    function handlePointerDown(event) {
+        // Touch input is handled separately.
+        if (event.pointerType !== "mouse") return;
+
+        resetClickSuppression();
+
+        if (!active || busy) return;
+        if (event.button !== 0) return;
+
+        const card = getCard(event.target);
+
+        if (!card) return;
+
+        startGesture(
+            "mouse",
+            event.pointerId,
+            event.clientX,
+            event.clientY,
+            card
+        );
+    }
+
+
     function handlePointerMove(event) {
-        if (!pointerState || !active || busy) return;
+        if (!gesture || gesture.source !== "mouse") return;
 
-        if (event.pointerId !== pointerState.pointerId) return;
+        if (event.pointerId !== gesture.id) return;
 
-        const deltaX = event.clientX - pointerState.startX;
-        const deltaY = event.clientY - pointerState.startY;
+        if (!active || busy) return;
 
-        if (!pointerState.dragging) {
-            const absX = Math.abs(deltaX);
-            const absY = Math.abs(deltaY);
+        if (!(event.buttons & 1)) {
+            resetGesture();
+            return;
+        }
 
-            if (
-                absX < DRAG_THRESHOLD &&
-                absY < DRAG_THRESHOLD
-            ) {
-                return;
-            }
+        const previousMode = gesture.mode;
 
-            if (absY > absX) {
-                resetPointerState();
-                return;
-            }
+        resolveGestureMode(
+            event.clientX,
+            event.clientY
+        );
 
-            pointerState.dragging = true;
+        if (gesture.mode !== "selection") return;
 
+        if (previousMode === "pending") {
             try {
                 galleryScreen.setPointerCapture(
                     event.pointerId
                 );
             } catch {
+                // Pointer capture unavailable.
             }
-
-            applyDragSelection(pointerState.startCard);
         }
 
-        applySelectionBetweenPoints(
-            pointerState.lastX,
-            pointerState.lastY,
+        event.preventDefault();
+
+        updateDrag(
             event.clientX,
             event.clientY
         );
-
-        pointerState.lastX = event.clientX;
-        pointerState.lastY = event.clientY;
     }
 
 
     function handlePointerUp(event) {
-        if (!pointerState) return;
+        if (!gesture || gesture.source !== "mouse") return;
 
-        if (event.pointerId !== pointerState.pointerId) return;
+        if (event.pointerId !== gesture.id) return;
 
-        if (pointerState.dragging) {
-            applySelectionBetweenPoints(
-                pointerState.lastX,
-                pointerState.lastY,
+        if (gesture.mode === "selection") {
+            updateDrag(
                 event.clientX,
                 event.clientY
             );
 
-            suppressDragClick();
+            suppressGestureClick();
+
+        } else if (gesture.mode === "scroll") {
+            suppressGestureClick();
         }
 
-        if (galleryScreen.hasPointerCapture(event.pointerId)) {
-            galleryScreen.releasePointerCapture(
-                event.pointerId
-            );
-        }
-
-        resetPointerState();
+        resetGesture();
     }
 
 
     function handlePointerCancel(event) {
-        if (!pointerState) return;
+        if (!gesture || gesture.source !== "mouse") return;
 
-        if (event.pointerId !== pointerState.pointerId) return;
+        if (event.pointerId !== gesture.id) return;
 
-        resetPointerState();
+        resetGesture();
     }
+
+
+    galleryScreen.addEventListener(
+        "pointerdown",
+        handlePointerDown,
+        true
+    );
+
+    galleryScreen.addEventListener(
+        "pointermove",
+        handlePointerMove,
+        true
+    );
+
+    galleryScreen.addEventListener(
+        "pointerup",
+        handlePointerUp,
+        true
+    );
+
+    galleryScreen.addEventListener(
+        "pointercancel",
+        handlePointerCancel,
+        true
+    );
+
+
+    galleryScreen.addEventListener("dragstart", (event) => {
+        if (!active) return;
+
+        if (getCard(event.target)) {
+            event.preventDefault();
+        }
+    });
 
 
     function handleCardClick(event) {
@@ -417,30 +668,6 @@ export function initializeSelection(
 
 
     galleryScreen.addEventListener(
-        "pointerdown",
-        handlePointerDown,
-        true
-    );
-
-    galleryScreen.addEventListener(
-        "pointermove",
-        handlePointerMove,
-        true
-    );
-
-    galleryScreen.addEventListener(
-        "pointerup",
-        handlePointerUp,
-        true
-    );
-
-    galleryScreen.addEventListener(
-        "pointercancel",
-        handlePointerCancel,
-        true
-    );
-
-    galleryScreen.addEventListener(
         "click",
         handleCardClick,
         true
@@ -451,6 +678,8 @@ export function initializeSelection(
         if (busy || selected.size === 0) return;
 
         busy = true;
+
+        resetGesture();
         updateUI();
 
         const items = [...selected.values()];

@@ -213,7 +213,7 @@ export async function renderGallery(
                         data-selection-action="delete"
                         disabled
                     >
-                        <span>⌫</span>
+                        <span>🗑</span>
                         <span>Eliminar</span>
                     </button>
 
