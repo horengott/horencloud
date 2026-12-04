@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <a href="https://web.telegram.org/k/#@horencloud_bot">
+  <a href="https://telegram.org/k/#@horencloud_bot">
     <img src="https://img.shields.io/badge/OPEN%20MINI%20APP-TELEGRAM-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Open in Telegram">
   </a>
 </p>
