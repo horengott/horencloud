@@ -7,21 +7,17 @@ from app.database.session import get_db
 from app.repositories.user import get_or_create_telegram_user
 from app.schemas.auth import TelegramAuthRequest, TokenResponse
 
+from app.core.dependencies import DBsess
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["Authentication"],
-)
+
+router = APIRouter(prefix="/auth",tags=["Authentication"])
 
 
 @router.post(
     "/telegram",
     response_model=TokenResponse,
 )
-async def authenticate_telegram(
-    payload: TelegramAuthRequest,
-    db: AsyncSession = Depends(get_db),
-):
+async def authenticate_telegram(payload: TelegramAuthRequest, db: DBsess):
     telegram_user = validate_telegram_init_data(
         payload.init_data
     )
@@ -33,6 +29,4 @@ async def authenticate_telegram(
 
     access_token = create_access_token(user.id)
 
-    return TokenResponse(
-        access_token=access_token,
-    )
+    return TokenResponse(access_token=access_token)

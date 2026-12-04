@@ -13,6 +13,7 @@ export function initializeContextMenu(
         resolveItem,
         onSelect,
         onAction,
+        isSelectionActive = () => false,
     },
 ) {
     let pressTimer = null;
@@ -206,6 +207,12 @@ export function initializeContextMenu(
 
 
     galleryScreen.addEventListener("pointerdown", (event) => {
+        if (isSelectionActive()) {
+            clearTimeout(pressTimer);
+            pressStart = null;
+            return;
+        }
+
         const card = getCard(event.target);
 
         if (!card) return;
@@ -226,7 +233,7 @@ export function initializeContextMenu(
         };
 
         pressTimer = window.setTimeout(() => {
-            if (!pressStart) return;
+            if (!pressStart || isSelectionActive()) return;
 
             longPressTriggered = true;
             suppressNextClick = true;
@@ -300,6 +307,11 @@ export function initializeContextMenu(
         const card = getCard(event.target);
 
         if (!card) return;
+
+        if (isSelectionActive()) {
+            event.preventDefault();
+            return;
+        }
 
         event.preventDefault();
 

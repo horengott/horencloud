@@ -1,5 +1,5 @@
-
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
@@ -41,50 +41,42 @@ class PendingUpload(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
+        Uuid(),
         primary_key=True,
         default=uuid.uuid4,
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
+        Uuid(),
         ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
     )
 
     folder_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True),
-        nullable=True,
+        Uuid(),
     )
 
     filename: Mapped[str] = mapped_column(
         String(255),
-        nullable=False,
     )
 
     object_key: Mapped[str] = mapped_column(
         String(512),
         unique=True,
-        nullable=False,
     )
 
     content_type: Mapped[str] = mapped_column(
         String(127),
-        nullable=False,
     )
 
     size: Mapped[int] = mapped_column(
         BigInteger,
-        nullable=False,
     )
 
-    expires_at: Mapped[DateTime] = mapped_column(
+    expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        nullable=False,
     )
 
-    created_at: Mapped[DateTime] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False,
     )

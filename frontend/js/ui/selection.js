@@ -3,6 +3,8 @@ const CARD_SELECTOR = [
     ".file-card[data-file-id]",
 ].join(", ");
 
+const DRAG_THRESHOLD = 8;
+
 
 export function initializeSelection(
     galleryScreen,
@@ -32,6 +34,9 @@ export function initializeSelection(
     let active = false;
     let busy = false;
 
+    let pointerState = null;
+    let suppressNextClick = false;
+
 
     function getKey(item) {
         return `${item.type}:${item.id}`;
@@ -40,6 +45,26 @@ export function initializeSelection(
 
     function getCards() {
         return galleryScreen.querySelectorAll(CARD_SELECTOR);
+    }
+
+
+    function getCard(target) {
+        if (!(target instanceof Element)) return null;
+
+        const card = target.closest(CARD_SELECTOR);
+
+        if (!card || !galleryScreen.contains(card)) {
+            return null;
+        }
+
+        return card;
+    }
+
+
+    function getCardAtPoint(x, y) {
+        const target = document.elementFromPoint(x, y);
+
+        return target ? getCard(target) : null;
     }
 
 
@@ -52,6 +77,8 @@ export function initializeSelection(
 
         card.classList.toggle("selection-mode", active);
         card.classList.toggle("is-selected", isSelected);
+
+        card.style.touchAction = active ? "none" : "";
 
         card.setAttribute(
             "aria-pressed",
@@ -109,11 +136,29 @@ export function initializeSelection(
     }
 
 
+    function addToSelection(card) {
+        if (!active || busy) return;
+
+        const item = resolveItem(card);
+
+        if (!item) return;
+
+        const key = getKey(item);
+
+        if (selected.has(key)) return;
+
+        selected.set(key, item);
+
+        updateUI();
+    }
+
+
     function exit() {
         if (busy) return;
 
         active = false;
         selected.clear();
+        pointerState = null;
 
         updateUI();
     }
@@ -122,28 +167,171 @@ export function initializeSelection(
     function clear() {
         active = false;
         selected.clear();
+        pointerState = null;
 
         updateUI();
+    }
+
+
+    function handlePointerDown(event) {
+        if (!active || busy) return;
+
+        if (event.pointerType === "mouse" && event.button !== 0) {
+            return;
+        }
+
+        const card = getCard(event.target);
+
+        if (!card) return;
+
+        pointerState = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            startCard: card,
+            dragging: false,
+        };
+    }
+
+
+    function handlePointerMove(event) {
+        if (!pointerState || !active || busy) return;
+
+        if (event.pointerId !== pointerState.pointerId) return;
+
+        const deltaX = event.clientX - pointerState.startX;
+        const deltaY = event.clientY - pointerState.startY;
+
+        if (!pointerState.dragging) {
+            const movedEnough =
+                Math.abs(deltaX) > DRAG_THRESHOLD ||
+                Math.abs(deltaY) > DRAG_THRESHOLD;
+
+            if (!movedEnough) return;
+
+            pointerState.dragging = true;
+
+            addToSelection(pointerState.startCard);
+        }
+
+        const card = getCardAtPoint(
+            event.clientX,
+            event.clientY
+        );
+
+        if (card) {
+            addToSelection(card);
+        }
+    }
+
+
+    function handlePointerUp(event) {
+        if (!pointerState) return;
+
+        if (event.pointerId !== pointerState.pointerId) return;
+
+        if (pointerState.dragging) {
+            const card = getCardAtPoint(
+                event.clientX,
+                event.clientY
+            );
+
+            if (card) {
+                addToSelection(card);
+            }
+
+            suppressNextClick = true;
+
+            window.setTimeout(() => {
+                suppressNextClick = false;
+            }, 500);
+        }
+
+        pointerState = null;
+    }
+
+
+    function handlePointerCancel(event) {
+        if (!pointerState) return;
+
+        if (event.pointerId !== pointerState.pointerId) return;
+
+        pointerState = null;
     }
 
 
     function handleCardClick(event) {
         if (!active) return;
 
-        const card = event.target.closest(CARD_SELECTOR);
+        if (suppressNextClick) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
 
-        if (!card || !galleryScreen.contains(card)) return;
+            suppressNextClick = false;
 
-        event.preventDefault();
-        event.stopImmediatePropagation();
-
-        const item = resolveItem(card);
-
-        if (item) {
-            toggle(item);
+            return;
         }
+
+        const card = getCard(event.target);
+
+        if (card) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            const item = resolveItem(card);
+
+            if (item) {
+                toggle(item);
+            }
+
+            return;
+        }
+
+        const interactiveTarget = event.target.closest(
+            [
+                ".selection-toolbar",
+                ".context-menu-container",
+                ".add-button",
+                ".add-menu-sheet",
+                ".add-menu-backdrop",
+                ".gallery-breadcrumbs",
+                "button",
+                "a",
+                "input",
+                "select",
+                "textarea",
+            ].join(", ")
+        );
+
+        if (interactiveTarget) return;
+
+        clear();
     }
 
+
+    galleryScreen.addEventListener(
+        "pointerdown",
+        handlePointerDown,
+        true
+    );
+
+    galleryScreen.addEventListener(
+        "pointermove",
+        handlePointerMove,
+        true
+    );
+
+    galleryScreen.addEventListener(
+        "pointerup",
+        handlePointerUp,
+        true
+    );
+
+    galleryScreen.addEventListener(
+        "pointercancel",
+        handlePointerCancel,
+        true
+    );
 
     galleryScreen.addEventListener(
         "click",

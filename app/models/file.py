@@ -95,12 +95,10 @@ class File(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False,
     )
 
     owner: Mapped["User"] = relationship(
         back_populates="files",
-        foreign_keys=[user_id],
     )
 
     folder: Mapped["Folder | None"] = relationship(

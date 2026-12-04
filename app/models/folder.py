@@ -50,49 +50,36 @@ class Folder(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
+        Uuid(),
         primary_key=True,
         default=uuid.uuid4,
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid(), ForeignKey("users.id", ondelete="CASCADE"))
 
-    parent_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True),
-        nullable=True,
-    )
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(Uuid())
 
-    name: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False,
-    )
+    name: Mapped[str] = mapped_column(String(255))
 
     cover_file_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True),
+        Uuid(),
         ForeignKey(
             "files.id",
             ondelete="SET NULL",
             use_alter=True,
             name="fk_folders_cover_file",
         ),
-        nullable=True,
     )
 
-    created_at: Mapped[DateTime] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False,
     )
 
-    updated_at: Mapped[DateTime] = mapped_column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
-        nullable=False,
     )
 
     owner: Mapped["User"] = relationship(

@@ -10,54 +10,24 @@ from app.models.user import User
 
 from app.repositories import folder as folder_repo
 
-from app.schemas.folder import (
-    FolderCreate,
-    FolderUpdate,
-    FolderRead,
-)
+from app.schemas.folder import FolderCreate, FolderUpdate, FolderRead
 
-from app.services.folder import (
-    update_user_folder,
-    delete_user_folder,
-)
+from app.services.folder import update_user_folder, delete_user_folder
+
+from app.core.dependencies import DBsess, Cuser
 
 
-router = APIRouter(
-    prefix="/folders",
-    tags=["Folders"],
-)
+router = APIRouter(prefix="/folders", tags=["Folders"])
 
 
-@router.get(
-    "",
-    response_model=list[FolderRead],
-)
-async def list_folders(
-    parent_id: UUID | None = None,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    return await folder_repo.get_folders(
-        db,
-        current_user.id,
-        parent_id,
-    )
+@router.get("", response_model=list[FolderRead])
+async def list_folders(db: DBsess, current_user: Cuser, parent_id: UUID | None = None):
+    return await folder_repo.get_folders(db, current_user.id, parent_id)
 
 
-@router.get(
-    "/{folder_id}",
-    response_model=FolderRead,
-)
-async def get_folder(
-    folder_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    folder = await folder_repo.get_folder(
-        db,
-        folder_id,
-        current_user.id,
-    )
+@router.get("/{folder_id}", response_model=FolderRead)
+async def get_folder(folder_id: UUID, db: DBsess, current_user: Cuser):
+    folder = await folder_repo.get_folder(db, folder_id, current_user.id)
 
     if folder is None:
         raise HTTPException(
@@ -68,22 +38,10 @@ async def get_folder(
     return folder
 
 
-@router.post(
-    "",
-    response_model=FolderRead,
-    status_code=status.HTTP_201_CREATED,
-)
-async def create_folder(
-    payload: FolderCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
+@router.post("", response_model=FolderRead, status_code=status.HTTP_201_CREATED)
+async def create_folder(payload: FolderCreate, db: DBsess, current_user: Cuser):
     if payload.parent_id is not None:
-        parent = await folder_repo.get_folder(
-            db,
-            payload.parent_id,
-            current_user.id,
-        )
+        parent = await folder_repo.get_folder(db, payload.parent_id, current_user.id)
 
         if parent is None:
             raise HTTPException(
@@ -91,45 +49,16 @@ async def create_folder(
                 detail="parent folder not found",
             )
 
-    return await folder_repo.create_folder(
-        db,
-        current_user.id,
-        payload.name.strip(),
-        payload.parent_id,
-    )
+    return await folder_repo.create_folder(db, current_user.id, payload.name.strip(), payload.parent_id)
 
 
-@router.patch(
-    "/{folder_id}",
-    response_model=FolderRead,
-)
-async def update_folder(
-    folder_id: UUID,
-    payload: FolderUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
+@router.patch("/{folder_id}", response_model=FolderRead)
+async def update_folder(folder_id: UUID, payload: FolderUpdate, db: DBsess, current_user: Cuser):
     changes = payload.model_dump(exclude_unset=True)
 
-    return await update_user_folder(
-        db,
-        current_user,
-        folder_id,
-        changes,
-    )
+    return await update_user_folder(db, current_user, folder_id, changes)
 
 
-@router.delete(
-    "/{folder_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-async def remove_folder(
-    folder_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    await delete_user_folder(
-        db,
-        current_user,
-        folder_id,
-    )
+@router.delete("/{folder_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_folder(folder_id: UUID, db: DBsess, current_user: Cuser):
+    await delete_user_folder(db, current_user, folder_id)

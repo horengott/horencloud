@@ -479,6 +479,8 @@ export async function renderGallery(
     initializeContextMenu(galleryScreen, {
         resolveItem: resolveCardItem,
 
+        isSelectionActive: () => selection.active,
+
         onSelect: (item) => {
             selection.enter(item);
         },
