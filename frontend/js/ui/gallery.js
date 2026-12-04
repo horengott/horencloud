@@ -42,7 +42,7 @@ export async function renderGallery(
     let contents;
 
     try {
-        contents = await loadGalleryContents(folderId);
+        contents = await loadGalleryContents(folderId, {progressive: true});
 
     } catch (error) {
         console.error("Could not load gallery:", error);

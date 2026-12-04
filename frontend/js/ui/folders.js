@@ -1,3 +1,8 @@
+import {
+    observeGalleryPreview,
+} from "../services/gallery.js";
+
+
 export function renderFolderCards(folders) {
     const fragment = document.createDocumentFragment();
 
@@ -15,40 +20,93 @@ export function renderFolderCards(folders) {
             `abrir carpeta ${folder.name}`
         );
 
+
         const cover = document.createElement("div");
+
         cover.className = "folder-card-cover";
 
-        if (folder.cover_url) {
+
+        // Show the default icon immediately.
+        const icon = document.createElement("span");
+
+        icon.className = "folder-card-icon";
+        icon.textContent = "▱";
+
+        cover.appendChild(icon);
+
+
+        if (folder.cover_file_id) {
             const image = document.createElement("img");
 
-            image.src = folder.cover_url;
             image.alt = "";
-            image.loading = "lazy";
+            image.decoding = "async";
             image.draggable = false;
+
+            image.hidden = true;
+
+            image.addEventListener("load", () => {
+                if (!card.isConnected) return;
+
+                image.hidden = false;
+                icon.hidden = true;
+            });
+
+
+            image.addEventListener("error", () => {
+                image.hidden = true;
+                icon.hidden = false;
+            });
+
 
             cover.appendChild(image);
 
-        } else {
-            const icon = document.createElement("span");
 
-            icon.className = "folder-card-icon";
-            icon.textContent = "▱";
+            observeGalleryPreview(
+                card,
+                folder.cover_file_id,
 
-            cover.appendChild(icon);
+                (previewUrl) => {
+                    if (!card.isConnected) return;
+
+                    folder.cover_url = previewUrl;
+
+                    image.src = previewUrl;
+
+                    if (
+                        image.complete &&
+                        image.naturalWidth > 0
+                    ) {
+                        image.hidden = false;
+                        icon.hidden = true;
+                    }
+                },
+
+                () => {
+                    image.hidden = true;
+                    icon.hidden = false;
+                }
+            );
         }
 
+
         const name = document.createElement("span");
+
         name.className = "folder-card-name";
         name.textContent = folder.name;
 
+
         const type = document.createElement("span");
+
         type.className = "folder-card-type";
         type.textContent = "CARPETA";
 
+
         const information = document.createElement("div");
+
         information.className = "folder-card-information";
 
         information.append(name, type);
+
         card.append(cover, information);
 
         fragment.appendChild(card);

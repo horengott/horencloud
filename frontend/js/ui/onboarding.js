@@ -27,6 +27,72 @@ const slides = [
     },
 ];
 
+const avatarCache = new Map();
+
+
+function preloadAvatar(src, priority = "auto") {
+    const cached = avatarCache.get(src);
+
+    if (cached) {
+        return cached;
+    }
+
+    const image = new Image();
+
+    image.decoding = "async";
+    image.fetchPriority = priority;
+    image.draggable = false;
+    image.className = "onboarding-avatar";
+
+    const request = new Promise((resolve, reject) => {
+        image.addEventListener("load", resolve, {
+            once: true,
+        });
+
+        image.addEventListener("error", reject, {
+            once: true,
+        });
+
+        image.src = src;
+
+        if (image.complete && image.naturalWidth > 0) {
+            resolve();
+        }
+    })
+        .then(async () => {
+            if (typeof image.decode === "function") {
+                try {
+                    await image.decode();
+                } catch {
+                    // The image is already loaded.
+                }
+            }
+
+            return image;
+        })
+        .catch((error) => {
+            avatarCache.delete(src);
+            throw error;
+        });
+
+    avatarCache.set(src, request);
+
+    return request;
+}
+
+
+function preloadRemainingAvatars() {
+    const uniqueAvatars = new Set(
+        slides.map(slide => slide.avatar)
+    );
+
+    for (const src of uniqueAvatars) {
+        void preloadAvatar(src, "low").catch((error) => {
+            console.warn("Could not preload avatar:", error);
+        });
+    }
+}
+
 
 function getStorageKey(userId) {
     return `horencloud:onboarding:${ONBOARDING_VERSION}:${userId}`;
@@ -35,7 +101,10 @@ function getStorageKey(userId) {
 
 function hasCompletedOnboarding(userId) {
     try {
-        return localStorage.getItem(getStorageKey(userId)) === "completed";
+        return localStorage.getItem(
+            getStorageKey(userId)
+        ) === "completed";
+
     } catch (error) {
         console.warn("Could not access localStorage:", error);
         return false;
@@ -49,13 +118,20 @@ function saveOnboardingCompletion(userId) {
             getStorageKey(userId),
             "completed"
         );
+
     } catch (error) {
-        console.warn("couldnt save onboarding state:", error);
+        console.warn(
+            "couldnt save onboarding state:",
+            error
+        );
     }
 }
 
 
-export function showOnboarding(root, { userId, onComplete }) {
+export function showOnboarding(
+    root,
+    { userId, onComplete }
+) {
     if (hasCompletedOnboarding(userId)) {
         return false;
     }
@@ -63,19 +139,25 @@ export function showOnboarding(root, { userId, onComplete }) {
     let currentIndex = 0;
     let pointerStart = null;
     let isFinished = false;
+    let renderVersion = 0;
 
     root.innerHTML = `
         <section
             class="onboarding-screen"
             aria-label="horencloud introduction"
         >
-            <div class="onboarding-inner" data-swipe-surface>
+            <div
+                class="onboarding-inner"
+                data-swipe-surface
+            >
 
                 <div class="onboarding-hero">
                     <img
                         class="onboarding-avatar"
-                        src=""
+                        src="${slides[0].avatar}"
                         alt=""
+                        decoding="async"
+                        fetchpriority="high"
                         draggable="false"
                     >
                 </div>
@@ -108,12 +190,26 @@ export function showOnboarding(root, { userId, onComplete }) {
     `;
 
     const screen = root.querySelector(".onboarding-screen");
-    const avatar = root.querySelector(".onboarding-avatar");
+
+    let avatar = root.querySelector(".onboarding-avatar");
+
     const title = root.querySelector(".onboarding-title");
-    const description = root.querySelector(".onboarding-description");
-    const progress = root.querySelector(".onboarding-progress");
-    const nextButton = root.querySelector(".onboarding-next");
-    const swipeSurface = root.querySelector("[data-swipe-surface]");
+
+    const description = root.querySelector(
+        ".onboarding-description"
+    );
+
+    const progress = root.querySelector(
+        ".onboarding-progress"
+    );
+
+    const nextButton = root.querySelector(
+        ".onboarding-next"
+    );
+
+    const swipeSurface = root.querySelector(
+        "[data-swipe-surface]"
+    );
 
     progress.innerHTML = slides
         .map((_, index) => `
@@ -129,22 +225,60 @@ export function showOnboarding(root, { userId, onComplete }) {
         .join("");
 
     const progressButtons = [
-        ...progress.querySelectorAll(".onboarding-progress-item"),
+        ...progress.querySelectorAll(
+            ".onboarding-progress-item"
+        ),
     ];
 
 
-    function renderSlide() {
-        const slide = slides[currentIndex];
-        const isLastSlide = currentIndex === slides.length - 1;
+    async function renderAvatar(slide, version) {
+        try {
+            const nextAvatar = await preloadAvatar(
+                slide.avatar,
+                "high"
+            );
 
-        avatar.classList.add("is-changing");
+            if (
+                isFinished ||
+                version !== renderVersion ||
+                !screen.isConnected
+            ) {
+                return;
+            }
+
+            nextAvatar.alt = slide.title;
+
+            if (nextAvatar === avatar) {
+                return;
+            }
+
+            avatar.replaceWith(nextAvatar);
+
+            avatar = nextAvatar;
+
+        } catch (error) {
+            console.warn(
+                "Could not render avatar:",
+                error
+            );
+        }
+    }
+
+
+    function renderSlide() {
+        if (isFinished) return;
+
+        const version = ++renderVersion;
+
+        const slide = slides[currentIndex];
+
+        const isLastSlide =
+            currentIndex === slides.length - 1;
 
         title.textContent = slide.title;
         description.textContent = slide.description;
 
-        avatar.alt = slide.title;
-        avatar.src = slide.avatar;
-        avatar.hidden = false;
+        void renderAvatar(slide, version);
 
         progressButtons.forEach((button, index) => {
             button.classList.toggle(
@@ -170,6 +304,7 @@ export function showOnboarding(root, { userId, onComplete }) {
             `;
 
             nextButton.classList.add("is-finish");
+
             nextButton.setAttribute(
                 "aria-label",
                 "Empezar a utilizar Horencloud"
@@ -181,15 +316,12 @@ export function showOnboarding(root, { userId, onComplete }) {
             `;
 
             nextButton.classList.remove("is-finish");
+
             nextButton.setAttribute(
                 "aria-label",
                 "siguiente pantalla"
             );
         }
-
-        requestAnimationFrame(() => {
-            avatar.classList.remove("is-changing");
-        });
     }
 
 
@@ -197,6 +329,7 @@ export function showOnboarding(root, { userId, onComplete }) {
         if (isFinished) return;
 
         isFinished = true;
+        renderVersion++;
 
         saveOnboardingCompletion(userId);
 
@@ -205,20 +338,22 @@ export function showOnboarding(root, { userId, onComplete }) {
 
 
     function nextSlide() {
+        if (isFinished) return;
+
         if (currentIndex === slides.length - 1) {
             finishOnboarding();
             return;
         }
 
-        currentIndex += 1;
+        currentIndex++;
         renderSlide();
     }
 
 
     function previousSlide() {
-        if (currentIndex === 0) return;
+        if (isFinished || currentIndex === 0) return;
 
-        currentIndex -= 1;
+        currentIndex--;
         renderSlide();
     }
 
@@ -228,7 +363,10 @@ export function showOnboarding(root, { userId, onComplete }) {
 
     progressButtons.forEach((button) => {
         button.addEventListener("click", () => {
+            if (isFinished) return;
+
             currentIndex = Number(button.dataset.index);
+
             renderSlide();
         });
     });
@@ -237,7 +375,10 @@ export function showOnboarding(root, { userId, onComplete }) {
     swipeSurface.addEventListener("pointerdown", (event) => {
         if (event.target.closest("button")) return;
 
-        if (event.pointerType === "mouse" && event.button !== 0) {
+        if (
+            event.pointerType === "mouse" &&
+            event.button !== 0
+        ) {
             return;
         }
 
@@ -250,7 +391,10 @@ export function showOnboarding(root, { userId, onComplete }) {
 
 
     swipeSurface.addEventListener("pointerup", (event) => {
-        if (!pointerStart || event.pointerId !== pointerStart.pointerId) {
+        if (
+            !pointerStart ||
+            event.pointerId !== pointerStart.pointerId
+        ) {
             pointerStart = null;
             return;
         }
@@ -268,6 +412,7 @@ export function showOnboarding(root, { userId, onComplete }) {
 
         if (deltaX < 0) {
             nextSlide();
+
         } else {
             previousSlide();
         }
@@ -280,6 +425,8 @@ export function showOnboarding(root, { userId, onComplete }) {
 
 
     renderSlide();
+
+    preloadRemainingAvatars();
 
     return true;
 }
