@@ -24,17 +24,14 @@ async def start_handler(message: types.Message):
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text='☁️ open cloud',
+                    text='open horencloud 📁',
                     web_app=WebAppInfo(url=WEBAPP_URL)
                 )
             ]
         ]
     )
-    await message.answer(
-        f'hey, {message.from_user.first_name}\n\n'
-        'pulse the botton',
-        reply_markup=keyboard
-    )
+    await message.answer(f"Hey {message.from_user.first_name}! Welcome to horencloud.\nYour personal cloud for photos and files is ready. ☁️\nTap the button below to open your storage! 🫆")
+    await message.answer_sticker(sticker='CAACAgIAAxkBAAESS-drExvMNGVUU2vmdgS-YRetXkUDXgACiRoAAsPgIUh3WQaE0hXTwD0E', reply_markup=keyboard)
 
 
 async def main():
