@@ -13,6 +13,13 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 app = FastAPI(
     title="HorenCloud API",
     version="1.0.0",
+    telemetry={
+    "tracing": False,
+    "metrics": False,
+    "logs": False,
+    "operation_spans": False,
+    "auto_configure": False,
+},
 )
 
 app.include_router(api_router)
