@@ -36,6 +36,7 @@ export function initializeSelection(
 
     let pointerState = null;
     let suppressNextClick = false;
+    let suppressClickTimer = null;
 
 
     function getKey(item) {
@@ -78,7 +79,7 @@ export function initializeSelection(
         card.classList.toggle("selection-mode", active);
         card.classList.toggle("is-selected", isSelected);
 
-        card.style.touchAction = active ? "none" : "";
+        card.style.touchAction = active ? "pan-y" : "";
 
         card.setAttribute(
             "aria-pressed",
@@ -136,8 +137,8 @@ export function initializeSelection(
     }
 
 
-    function addToSelection(card) {
-        if (!active || busy) return;
+    function applyDragSelection(card) {
+        if (!active || busy || !pointerState) return;
 
         const item = resolveItem(card);
 
@@ -145,29 +146,64 @@ export function initializeSelection(
 
         const key = getKey(item);
 
-        if (selected.has(key)) return;
+        if (pointerState.visited.has(key)) return;
 
-        selected.set(key, item);
+        pointerState.visited.add(key);
+
+        if (pointerState.mode === "select") {
+            if (selected.has(key)) return;
+
+            selected.set(key, item);
+
+        } else {
+            if (!selected.has(key)) return;
+
+            selected.delete(key);
+        }
 
         updateUI();
+    }
+
+
+    function resetPointerState() {
+        pointerState = null;
+    }
+
+
+    function resetClickSuppression() {
+        clearTimeout(suppressClickTimer);
+
+        suppressClickTimer = null;
+        suppressNextClick = false;
+    }
+
+
+    function suppressDragClick() {
+        resetClickSuppression();
+
+        suppressNextClick = true;
+
+        suppressClickTimer = window.setTimeout(() => {
+            suppressNextClick = false;
+            suppressClickTimer = null;
+        }, 500);
     }
 
 
     function exit() {
         if (busy) return;
 
-        active = false;
-        selected.clear();
-        pointerState = null;
-
-        updateUI();
+        clear();
     }
 
 
     function clear() {
         active = false;
+
         selected.clear();
-        pointerState = null;
+
+        resetPointerState();
+        resetClickSuppression();
 
         updateUI();
     }
@@ -176,24 +212,78 @@ export function initializeSelection(
     function handlePointerDown(event) {
         if (!active || busy) return;
 
+        if (!event.isPrimary) return;
+
         if (event.pointerType === "mouse" && event.button !== 0) {
             return;
         }
+
+        resetClickSuppression();
 
         const card = getCard(event.target);
 
         if (!card) return;
 
+        const item = resolveItem(card);
+
+        if (!item) return;
+
         pointerState = {
             pointerId: event.pointerId,
+
             startX: event.clientX,
             startY: event.clientY,
+
+            lastX: event.clientX,
+            lastY: event.clientY,
+
             startCard: card,
+
             dragging: false,
+
+            mode: selected.has(getKey(item))
+                ? "deselect"
+                : "select",
+
+            visited: new Set(),
         };
     }
 
 
+    function applySelectionBetweenPoints(
+        startX,
+        startY,
+        endX,
+        endY
+    ) {
+        const distance = Math.hypot(
+            endX - startX,
+            endY - startY
+        );
+
+        const steps = Math.max(
+            1,
+            Math.ceil(distance / 12)
+        );
+
+        for (let step = 1; step <= steps; step++) {
+            const progress = step / steps;
+
+            const x =
+                startX + (endX - startX) * progress;
+
+            const y =
+                startY + (endY - startY) * progress;
+
+            const card = getCardAtPoint(x, y);
+
+            if (card) {
+                applyDragSelection(card);
+            }
+        }
+    }
+
+    
     function handlePointerMove(event) {
         if (!pointerState || !active || busy) return;
 
@@ -203,25 +293,42 @@ export function initializeSelection(
         const deltaY = event.clientY - pointerState.startY;
 
         if (!pointerState.dragging) {
-            const movedEnough =
-                Math.abs(deltaX) > DRAG_THRESHOLD ||
-                Math.abs(deltaY) > DRAG_THRESHOLD;
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
 
-            if (!movedEnough) return;
+            if (
+                absX < DRAG_THRESHOLD &&
+                absY < DRAG_THRESHOLD
+            ) {
+                return;
+            }
+
+            if (absY > absX) {
+                resetPointerState();
+                return;
+            }
 
             pointerState.dragging = true;
 
-            addToSelection(pointerState.startCard);
+            try {
+                galleryScreen.setPointerCapture(
+                    event.pointerId
+                );
+            } catch {
+            }
+
+            applyDragSelection(pointerState.startCard);
         }
 
-        const card = getCardAtPoint(
+        applySelectionBetweenPoints(
+            pointerState.lastX,
+            pointerState.lastY,
             event.clientX,
             event.clientY
         );
 
-        if (card) {
-            addToSelection(card);
-        }
+        pointerState.lastX = event.clientX;
+        pointerState.lastY = event.clientY;
     }
 
 
@@ -231,23 +338,23 @@ export function initializeSelection(
         if (event.pointerId !== pointerState.pointerId) return;
 
         if (pointerState.dragging) {
-            const card = getCardAtPoint(
+            applySelectionBetweenPoints(
+                pointerState.lastX,
+                pointerState.lastY,
                 event.clientX,
                 event.clientY
             );
 
-            if (card) {
-                addToSelection(card);
-            }
-
-            suppressNextClick = true;
-
-            window.setTimeout(() => {
-                suppressNextClick = false;
-            }, 500);
+            suppressDragClick();
         }
 
-        pointerState = null;
+        if (galleryScreen.hasPointerCapture(event.pointerId)) {
+            galleryScreen.releasePointerCapture(
+                event.pointerId
+            );
+        }
+
+        resetPointerState();
     }
 
 
@@ -256,7 +363,7 @@ export function initializeSelection(
 
         if (event.pointerId !== pointerState.pointerId) return;
 
-        pointerState = null;
+        resetPointerState();
     }
 
 
@@ -267,7 +374,7 @@ export function initializeSelection(
             event.preventDefault();
             event.stopImmediatePropagation();
 
-            suppressNextClick = false;
+            resetClickSuppression();
 
             return;
         }
@@ -303,7 +410,7 @@ export function initializeSelection(
             ].join(", ")
         );
 
-        if (interactiveTarget) return;
+        if (interactiveTarget || busy) return;
 
         clear();
     }
