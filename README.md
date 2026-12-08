@@ -281,10 +281,12 @@ The project is under active development. Future updates will focus on expanding 
 - [ ] TXT file support.
 - [ ] DOC and DOCX file support.
 - [ ] Support for additional file formats.
-- [ ] Improved file management.
+- [x] Improved file management.
 - [ ] Automated testing.
-- [ ] Performance optimization.
+- [x] Performance optimization.
 - [ ] Migration to AWS infrastructure.
+
+actual version has been optimised yet
 
 ## Contributing
 
