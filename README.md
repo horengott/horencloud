@@ -264,7 +264,7 @@ For testing inside Telegram, the frontend must be accessible through a public HT
 
 You can also try the hosted version of horencloud directly through Telegram:
 
-**[@horencloud_bot](https://web.telegram.org/k/#@horencloud_bot)**
+**[@horencloud_bot](https://t.me/horencloud_bot)**
 
 ## Roadmap
 
@@ -284,7 +284,9 @@ The project is under active development. Future updates will focus on expanding 
 - [x] Improved file management.
 - [ ] Automated testing.
 - [x] Performance optimization.
-- [ ] Migration to AWS infrastructure.
+- [ ] Migration to Oracle infrastructure.*
+
+*in the last update i changed server to northflank to avoid turning off by inactivity
 
 actual version has been optimised yet
 
