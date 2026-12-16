@@ -80,7 +80,7 @@ horencloud is currently focused on image storage. Support for videos, documents 
 | Frontend | HTML, CSS, JavaScript |
 | Object storage | Cloudflare R2 |
 | Storage SDK | Boto3 |
-| Backend hosting | Render |
+| Backend hosting | Northflank |
 | Database hosting | Neon |
 
 ## Architecture

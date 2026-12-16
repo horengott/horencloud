@@ -3,3 +3,8 @@ __pycache__/
 *.pyc
 uploads/
 .env
+
+# de vim
+*.swp
+*.swo
+*.swn
