@@ -9,6 +9,9 @@ import {
 } from "../services/pdf.js";
 
 
+const IMMEDIATE_IMAGE_COUNT = 9;
+
+
 function formatFileSize(bytes) {
     if (bytes < 1024) {
         return `${bytes} B`;
@@ -47,35 +50,21 @@ function createFileIcon(label) {
 }
 
 
-function createLoadingIndicator() {
-    const loading = document.createElement("span");
-
-    loading.className = "loading-indicator";
-
-    return loading;
-}
-
-
-function createImagePreview(file, preview, priority) {
+function createImagePreview(file, preview, immediate) {
     const image = document.createElement("img");
 
-    image.alt = file.name;
+    image.alt = "";
     image.draggable = false;
     image.decoding = "async";
-    image.loading = "eager";
-    image.fetchPriority = priority;
+
+    image.loading = immediate ? "eager" : "lazy";
+
+    image.fetchPriority = immediate ? "high" : "auto";
 
     let retrying = false;
 
 
-    preview.appendChild(
-        createLoadingIndicator()
-    );
-
-
     function showFallback() {
-        if (!preview.isConnected) return;
-
         preview.replaceChildren(
             createFileIcon("IMG")
         );
@@ -93,13 +82,6 @@ function createImagePreview(file, preview, priority) {
 
         image.src = url;
     }
-
-
-    image.addEventListener("load", () => {
-        if (!preview.isConnected) return;
-
-        preview.replaceChildren(image);
-    });
 
 
     image.addEventListener("error", async () => {
@@ -136,11 +118,17 @@ function createImagePreview(file, preview, priority) {
     });
 
 
+    preview.appendChild(image);
+
+
     observeGalleryPreview(
         preview,
         file.id,
         loadImage,
-        showFallback
+        showFallback,
+        {
+            immediate,
+        }
     );
 }
 
@@ -156,7 +144,7 @@ async function loadPdfPreview(file, preview) {
         const image = document.createElement("img");
 
         image.className = "file-card-pdf-image";
-        image.alt = file.name;
+        image.alt = "";
         image.draggable = false;
         image.decoding = "async";
         image.fetchPriority = "low";
@@ -165,16 +153,6 @@ async function loadPdfPreview(file, preview) {
 
         badge.className = "file-card-pdf-badge";
         badge.textContent = "PDF";
-
-
-        image.addEventListener("load", () => {
-            if (!preview.isConnected) return;
-
-            preview.replaceChildren(
-                image,
-                badge
-            );
-        });
 
 
         image.addEventListener("error", () => {
@@ -187,6 +165,11 @@ async function loadPdfPreview(file, preview) {
 
 
         image.src = thumbnail;
+
+        preview.replaceChildren(
+            image,
+            badge
+        );
 
     } catch (error) {
         console.warn(
@@ -286,13 +269,10 @@ export function renderFileCards(files) {
 
 
         if (file.mime_type?.startsWith("image/")) {
-            const priority =
-                imageIndex < 9 ? "high" : "auto";
-
             createImagePreview(
                 file,
                 preview,
-                priority
+                imageIndex < IMMEDIATE_IMAGE_COUNT
             );
 
             imageIndex++;
@@ -300,10 +280,6 @@ export function renderFileCards(files) {
         } else if (isPdf(file)) {
             preview.classList.add(
                 "file-card-pdf-preview"
-            );
-
-            preview.appendChild(
-                createLoadingIndicator()
             );
 
             if (pdfObserver) {

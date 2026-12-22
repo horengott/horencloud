@@ -95,6 +95,20 @@ export async function getCachedPreviewUrl(
 }
 
 
+export function getAvailablePreviewUrl(fileId) {
+    const cached = previewCache.get(fileId);
+
+    if (
+        cached?.url &&
+        cached.expiresAt > Date.now()
+    ) {
+        return cached.url;
+    }
+
+    return null;
+}
+
+
 function processPreviewQueue() {
     while (
         activePreviewRequests < MAX_PREVIEW_REQUESTS &&
@@ -216,9 +230,18 @@ export function observeGalleryPreview(
     element,
     fileId,
     onLoaded,
-    onError
+    onError,
+    { immediate = false } = {}
 ) {
     if (!element || !fileId) return;
+
+    const cachedUrl = getAvailablePreviewUrl(fileId);
+
+    if (cachedUrl) {
+        onLoaded(cachedUrl);
+
+        return;
+    }
 
     const task = {
         element,
@@ -230,10 +253,17 @@ export function observeGalleryPreview(
     queueMicrotask(() => {
         if (!element.isConnected) return;
 
+        if (immediate) {
+            enqueuePreview(task);
+
+            return;
+        }
+
         const observer = getPreviewObserver();
 
         if (!observer) {
             enqueuePreview(task);
+
             return;
         }
 
@@ -429,6 +459,4 @@ export function invalidateGalleryCache(folderId) {
     galleryCache.delete(
         folderId ?? ROOT_CACHE_KEY
     );
-
-    previewCache.clear();
 }
