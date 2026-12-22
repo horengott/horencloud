@@ -7,34 +7,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.file import File
 from app.models.user import User
+
 from app.repositories import folder as folder_repo
 from app.repositories import pending_upload as pending_upload_repo
 from app.repositories import file as file_repo
 
-from app.storage.r2 import generate_download_url
-from app.storage.r2 import generate_preview_url
-
 from app.schemas.file import UploadRequest
+
 from app.storage.r2 import (
     generate_upload_url,
+    generate_download_url,
+    generate_preview_url,
     get_object_metadata,
     delete_object,
 )
 
 
-UPLOAD_URL_TTL_SECONDS = 600 
-MAX_UPLOAD_SIZE_BYTES = 100 * 1024 * 1024  
+UPLOAD_URL_TTL_SECONDS = 600
+MAX_UPLOAD_SIZE_BYTES = 100 * 1024 * 1024
+
+PREVIEW_MIME_TYPES = {
+    "application/pdf",
+}
 
 
-async def request_file_upload(
-    db: AsyncSession,
-    current_user: User,
-    payload: UploadRequest,
-):
-    """
-    prepare uploading and generate url for r2, the file isnt in db yet
-    """
-
+async def request_file_upload(db: AsyncSession, current_user: User, payload: UploadRequest):
     filename = payload.filename.strip()
     content_type = payload.content_type.strip()
 
@@ -47,27 +44,21 @@ async def request_file_upload(
     if payload.size > MAX_UPLOAD_SIZE_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File exceeds the maximum allowed size",
+            detail="File is too large",
         )
 
     if payload.folder_id is not None:
-        folder = await folder_repo.get_folder(
-            db,
-            payload.folder_id,
-            current_user.id,
-        )
+        folder = await folder_repo.get_folder(db, payload.folder_id, current_user.id)
 
         if folder is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Destination folder not found",
+                detail="destination folder not found",
             )
 
     object_key = f"users/{current_user.id}/{uuid4().hex}"
 
-    expires_at = datetime.now(timezone.utc) + timedelta(
-        seconds=UPLOAD_URL_TTL_SECONDS
-    )
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=UPLOAD_URL_TTL_SECONDS)
 
     upload_url = generate_upload_url(
         object_key=object_key,
@@ -89,20 +80,8 @@ async def request_file_upload(
     return pending_upload, upload_url
 
 
-async def confirm_file_upload(
-    db: AsyncSession,
-    current_user: User,
-    upload_id: UUID,
-) -> File:
-    """
-    check if the file exists in r2, so register it in db
-    """
-
-    pending_upload = await pending_upload_repo.get_pending_upload(
-        db,
-        upload_id,
-        current_user.id,
-    )
+async def confirm_file_upload(db: AsyncSession, current_user: User, upload_id: UUID) -> File:
+    pending_upload = await pending_upload_repo.get_pending_upload(db, upload_id, current_user.id)
 
     if pending_upload is None:
         raise HTTPException(
@@ -111,28 +90,36 @@ async def confirm_file_upload(
         )
 
     try:
-        metadata = await get_object_metadata(pending_upload.object_key)
+        metadata = await get_object_metadata(
+            pending_upload.object_key
+        )
 
     except ClientError as exc:
-        error_code = exc.response.get("Error", {}).get("Code", "")
+        error_code = exc.response.get(
+            "Error", {}
+        ).get("Code", "")
 
         if error_code in {"404", "NoSuchKey", "NotFound"}:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="file hasnt been uploaded to storage",
-            )
+            ) from exc
 
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="cant verify the uploaded file in storage",
-        )
+        ) from exc
 
     actual_size = metadata.get("ContentLength")
     actual_content_type = metadata.get("ContentType")
 
     if actual_size != pending_upload.size:
         await delete_object(pending_upload.object_key)
-        await pending_upload_repo.delete_pending_upload(db, pending_upload)
+
+        await pending_upload_repo.delete_pending_upload(
+            db,
+            pending_upload,
+        )
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -141,11 +128,15 @@ async def confirm_file_upload(
 
     if actual_content_type != pending_upload.content_type:
         await delete_object(pending_upload.object_key)
-        await pending_upload_repo.delete_pending_upload(db, pending_upload)
+
+        await pending_upload_repo.delete_pending_upload(
+            db,
+            pending_upload,
+        )
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="uploaded file content type doesnt match",
+            detail="uploaded file type doesnt match",
         )
 
     file = File(
@@ -166,16 +157,8 @@ async def confirm_file_upload(
     return file
 
 
-async def create_file_download_url(
-    db: AsyncSession,
-    current_user: User,
-    file_id: UUID,
-) -> str:
-    file = await file_repo.get_file(
-        db,
-        file_id,
-        current_user.id,
-    )
+async def create_file_download_url(db: AsyncSession, current_user: User, file_id: UUID) -> str:
+    file = await file_repo.get_file(db, file_id, current_user.id)
 
     if file is None:
         raise HTTPException(
@@ -191,45 +174,38 @@ async def create_file_download_url(
     )
 
 
-async def create_file_preview_url(db, current_user, file_id):
-    file = await file_repo.get_file(
-        db,
-        file_id,
-        current_user.id,
-    )
+async def create_file_preview_url(db: AsyncSession, current_user: User, file_id: UUID) -> str:
+    file = await file_repo.get_file(db, file_id, current_user.id)
 
     if file is None:
         raise HTTPException(
-            status_code=404,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="file not found",
         )
 
-    if not file.mime_type.startswith("image/"):
+    mime_type = file.mime_type.split(";")[0].strip().lower()
+
+    if (mime_type == "application/octet-stream" and file.name.lower().endswith(".pdf")):
+        mime_type = "application/pdf"
+
+    is_image = mime_type.startswith("image/")
+    is_supported = mime_type in PREVIEW_MIME_TYPES
+
+    if not is_image and not is_supported:
         raise HTTPException(
-            status_code=415,
-            detail="preview is only available for images",
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="preview is not available for this file type",
         )
 
     return generate_preview_url(
         object_key=file.object_key,
-        content_type=file.mime_type,
+        content_type=mime_type,
         expires_in=3600,
     )
 
-async def delete_user_file(
-    db: AsyncSession,
-    current_user: User,
-    file_id: UUID,
-) -> None:
-    """
-    delete object from r2 and then remove it from db
-    """
 
-    file = await file_repo.get_file(
-        db,
-        file_id,
-        current_user.id,
-    )
+async def delete_user_file(db: AsyncSession, current_user: User, file_id: UUID):
+    file = await file_repo.get_file(db, file_id, current_user.id)
 
     if file is None:
         raise HTTPException(
@@ -247,4 +223,3 @@ async def delete_user_file(
         ) from exc
 
     await file_repo.delete_file(db, file)
-
