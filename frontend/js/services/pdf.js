@@ -4,7 +4,7 @@ import { getCachedPreviewUrl } from "./gallery.js";
 const PDFJS_PATH = "/static/vendor/pdfjs";
 
 const MAX_THUMBNAILS = 60;
-const MAX_CONCURRENT_TASKS = 2;
+const MAX_CONCURRENT_TASKS = 1;
 
 const thumbnailCache = new Map();
 const pendingThumbnails = new Map();
