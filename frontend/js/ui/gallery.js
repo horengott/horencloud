@@ -424,16 +424,67 @@ export async function renderGallery(
         "[data-files-grid]"
     );
 
+
     if (contents.files.length > 0) {
         filesGrid.appendChild(
             renderFileCards(contents.files)
         );
 
+        const hasPdf = contents.files.some(file => {
+            const mimeType = (file.mime_type || "")
+                .split(";")[0]
+                .trim()
+                .toLowerCase();
+
+            return (
+                mimeType === "application/pdf" ||
+                (
+                    (
+                        mimeType === "application/octet-stream" ||
+                        mimeType === ""
+                    ) &&
+                    file.name?.toLowerCase().endsWith(".pdf")
+                )
+            );
+        });
+
+        if (hasPdf) {
+            requestAnimationFrame(() => {
+                if (
+                    !filesGrid.isConnected ||
+                    currentVersion !== renderVersion
+                ) {
+                    return;
+                }
+
+                void import("./pdfThumbnails.js")
+                    .then(({ attachPdfThumbnails }) => {
+                        if (
+                            !filesGrid.isConnected ||
+                            currentVersion !== renderVersion
+                        ) {
+                            return;
+                        }
+
+                        attachPdfThumbnails(
+                            filesGrid,
+                            contents.files
+                        );
+                    })
+                    .catch((error) => {
+                        console.warn(
+                            "PDF thumbnails initialization failed:",
+                            error
+                        );
+                    });
+            });
+        }
+
     } else {
         filesSection.hidden = true;
     }
 
-
+    
     if (
         contents.folders.length === 0 &&
         contents.files.length === 0
