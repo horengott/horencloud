@@ -9,6 +9,7 @@ import { initializeSelection } from "./selection.js";
 
 import { showToast } from "./notifications.js";
 import { openImageViewer } from "./viewer.js";
+import { openPdfViewer } from "./pdfViewer.js";
 
 import { openMovePicker } from "./movePicker.js";
 
@@ -532,10 +533,10 @@ export async function renderGallery(
     });
 
 
-    filesGrid.addEventListener("click", (event) => {
+        filesGrid.addEventListener("click", (event) => {
         const card = event.target.closest("[data-file-id]");
 
-        if (!card) return;
+        if (!card || selection.active) return;
 
         const file = contents.files.find(
             item => item.id === card.dataset.fileId
@@ -543,7 +544,12 @@ export async function renderGallery(
 
         if (!file) return;
 
-        if (file.mime_type?.startsWith("image/")) {
+        const mimeType = (file.mime_type || "")
+            .split(";")[0]
+            .trim()
+            .toLowerCase();
+
+        if (mimeType.startsWith("image/")) {
             openImageViewer({
                 files: contents.files,
                 initialFileId: file.id,
@@ -554,8 +560,24 @@ export async function renderGallery(
             return;
         }
 
+        if (
+            mimeType === "application/pdf" ||
+            (
+                mimeType === "application/octet-stream" &&
+                file.name.toLowerCase().endsWith(".pdf")
+            )
+        ) {
+            openPdfViewer({
+                file,
+                canGoBack: Boolean(folderId),
+                onRefresh,
+            });
+
+            return;
+        }
+
         showToast(
-            "La previsualización de este formato estará disponible próximamente."
+            "ive not implemented that format yet"
         );
     });
 }
