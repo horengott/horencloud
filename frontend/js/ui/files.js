@@ -1,15 +1,6 @@
 import {
     observeGalleryPreview,
-    getCachedPreviewUrl,
 } from "../services/gallery.js";
-
-import {
-    isPdf,
-    getPdfThumbnail,
-} from "../services/pdf.js";
-
-
-const IMMEDIATE_IMAGE_COUNT = 9;
 
 
 function formatFileSize(bytes) {
@@ -34,222 +25,20 @@ function getFileLabel(mimeType = "") {
     if (mimeType.startsWith("video/")) return "VID";
     if (mimeType.startsWith("audio/")) return "AUD";
     if (mimeType === "application/pdf") return "PDF";
-    if (mimeType.startsWith("text/")) return "TXT";
 
     return "FILE";
-}
-
-
-function createFileIcon(label) {
-    const icon = document.createElement("span");
-
-    icon.className = "file-card-icon";
-    icon.textContent = label;
-
-    return icon;
-}
-
-
-function createImagePreview(file, preview, immediate) {
-    const image = document.createElement("img");
-
-    image.alt = "";
-    image.draggable = false;
-    image.decoding = "async";
-
-    image.loading = immediate ? "eager" : "lazy";
-
-    image.fetchPriority = immediate ? "high" : "auto";
-
-    let retrying = false;
-
-
-    function showFallback() {
-        preview.replaceChildren(
-            createFileIcon("IMG")
-        );
-    }
-
-
-    function loadImage(url) {
-        if (!url) {
-            showFallback();
-
-            return;
-        }
-
-        file.preview_url = url;
-
-        image.src = url;
-    }
-
-
-    image.addEventListener("error", async () => {
-        if (!preview.isConnected) return;
-
-        if (retrying) {
-            showFallback();
-
-            return;
-        }
-
-        retrying = true;
-
-        try {
-            const url = await getCachedPreviewUrl(
-                file.id,
-                {
-                    force: true,
-                }
-            );
-
-            if (!preview.isConnected) return;
-
-            loadImage(url);
-
-        } catch (error) {
-            console.warn(
-                `image retry failed for ${file.name}:`,
-                error
-            );
-
-            showFallback();
-        }
-    });
-
-
-    preview.appendChild(image);
-
-
-    observeGalleryPreview(
-        preview,
-        file.id,
-        loadImage,
-        showFallback,
-        {
-            immediate,
-        }
-    );
-}
-
-
-async function loadPdfPreview(file, preview) {
-    if (!preview.isConnected) return;
-
-    try {
-        const thumbnail = await getPdfThumbnail(file);
-
-        if (!preview.isConnected) return;
-
-        const image = document.createElement("img");
-
-        image.className = "file-card-pdf-image";
-        image.alt = "";
-        image.draggable = false;
-        image.decoding = "async";
-        image.fetchPriority = "low";
-
-        const badge = document.createElement("span");
-
-        badge.className = "file-card-pdf-badge";
-        badge.textContent = "PDF";
-
-
-        image.addEventListener("error", () => {
-            if (!preview.isConnected) return;
-
-            preview.replaceChildren(
-                createFileIcon("PDF")
-            );
-        });
-
-
-        image.src = thumbnail;
-
-        preview.replaceChildren(
-            image,
-            badge
-        );
-
-    } catch (error) {
-        console.warn(
-            `PDF thumbnail failed for ${file.name}:`,
-            error
-        );
-
-        if (!preview.isConnected) return;
-
-        preview.replaceChildren(
-            createFileIcon("PDF")
-        );
-    }
-}
-
-
-function schedulePdfPreview(file, preview) {
-    const start = () => {
-        if (!preview.isConnected) return;
-
-        void loadPdfPreview(file, preview);
-    };
-
-    if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(start, {
-            timeout: 2000,
-        });
-
-    } else {
-        window.setTimeout(start, 400);
-    }
 }
 
 
 export function renderFileCards(files) {
     const fragment = document.createDocumentFragment();
 
-    const pdfEntries = new WeakMap();
-
-    let imageIndex = 0;
-
-
-    const pdfObserver =
-        typeof IntersectionObserver !== "undefined"
-            ? new IntersectionObserver(
-                (entries) => {
-                    for (const entry of entries) {
-                        const preview = entry.target;
-
-                        if (!preview.isConnected) {
-                            pdfObserver.unobserve(preview);
-
-                            pdfEntries.delete(preview);
-
-                            continue;
-                        }
-
-                        if (!entry.isIntersecting) continue;
-
-                        pdfObserver.unobserve(preview);
-
-                        const file = pdfEntries.get(preview);
-
-                        if (!file) continue;
-
-                        schedulePdfPreview(file, preview);
-
-                        pdfEntries.delete(preview);
-                    }
-                },
-                {
-                    root: null,
-                    rootMargin: "50px 0px",
-                    threshold: 0,
-                }
-            )
-            : null;
-
-
     for (const file of files) {
+        const mimeType = file.mime_type || "";
+
+        const isImage = mimeType.startsWith("image/");
+
+
         const card = document.createElement("button");
 
         card.type = "button";
@@ -268,34 +57,67 @@ export function renderFileCards(files) {
         preview.className = "file-card-preview";
 
 
-        if (file.mime_type?.startsWith("image/")) {
-            createImagePreview(
-                file,
-                preview,
-                imageIndex < IMMEDIATE_IMAGE_COUNT
-            );
+        // Render a placeholder immediately.
+        const icon = document.createElement("span");
 
-            imageIndex++;
+        icon.className = "file-card-icon";
 
-        } else if (isPdf(file)) {
-            preview.classList.add(
-                "file-card-pdf-preview"
-            );
+        icon.textContent = getFileLabel(mimeType);
 
-            if (pdfObserver) {
-                pdfEntries.set(preview, file);
+        preview.appendChild(icon);
 
-                pdfObserver.observe(preview);
 
-            } else {
-                schedulePdfPreview(file, preview);
-            }
+        if (isImage) {
+            const image = document.createElement("img");
 
-        } else {
-            preview.appendChild(
-                createFileIcon(
-                    getFileLabel(file.mime_type || "")
-                )
+            image.alt = file.name;
+            image.decoding = "async";
+            image.draggable = false;
+
+            image.hidden = true;
+
+
+            image.addEventListener("load", () => {
+                if (!card.isConnected) return;
+
+                image.hidden = false;
+                icon.hidden = true;
+            });
+
+
+            image.addEventListener("error", () => {
+                image.hidden = true;
+                icon.hidden = false;
+            });
+
+
+            preview.appendChild(image);
+
+
+            observeGalleryPreview(
+                card,
+                file.id,
+
+                (previewUrl) => {
+                    if (!card.isConnected) return;
+
+                    file.preview_url = previewUrl;
+
+                    image.src = previewUrl;
+
+                    if (
+                        image.complete &&
+                        image.naturalWidth > 0
+                    ) {
+                        image.hidden = false;
+                        icon.hidden = true;
+                    }
+                },
+
+                () => {
+                    image.hidden = true;
+                    icon.hidden = false;
+                }
             );
         }
 
@@ -323,7 +145,6 @@ export function renderFileCards(files) {
 
         fragment.appendChild(card);
     }
-
 
     return fragment;
 }
