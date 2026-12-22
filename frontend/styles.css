@@ -3043,15 +3043,36 @@ body.pdf-viewer-open .add-button {
 
     width: 100%;
 
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
 
     overscroll-behavior: contain;
 
-    touch-action: pan-x pan-y;
+    touch-action: pan-y;
 
     background: #10120F;
 
     -webkit-overflow-scrolling: touch;
+
+    user-select: none;
+    -webkit-user-select: none;
+
+    -webkit-touch-callout: none;
+
+    overflow-anchor: none;
+}
+
+.pdf-viewer-viewport.is-zoomed {
+    overflow-x: auto;
+    overflow-y: auto;
+
+    touch-action: pan-x pan-y;
+
+    cursor: grab;
+}
+
+.pdf-viewer-viewport.is-zoomed:active {
+    cursor: grabbing;
 }
 
 .pdf-viewer-pages {
@@ -3065,6 +3086,10 @@ body.pdf-viewer-open .add-button {
     margin: 0 auto;
 
     padding: 12px 0 24px;
+
+    transform-origin: top left;
+
+    overflow-anchor: none;
 }
 
 .pdf-viewer-page {
@@ -3096,6 +3121,12 @@ body.pdf-viewer-open .add-button {
 
     width: 100%;
     height: 100%;
+
+    pointer-events: none;
+
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
 }
 
 .pdf-viewer-loading,
@@ -3267,5 +3298,93 @@ body.pdf-viewer-open .add-button {
 
     .pdf-viewer-pages {
         max-width: none;
+    }
+}
+
+
+.file-card-pdf-preview {
+    position: relative;
+
+    overflow: hidden;
+
+    background: #1A1E16;
+
+    border: 1px solid var(--hc-border);
+    border-radius: 13px;
+}
+
+.file-card-pdf-preview .loading-indicator {
+    width: 23px;
+    height: 23px;
+
+    border-width: 2px;
+}
+
+.file-card-pdf-preview .file-card-pdf-image {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center top;
+
+    background: #FFFFFF;
+
+    pointer-events: none;
+
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+
+    animation: hc-pdf-thumbnail-in 180ms ease;
+}
+
+.file-card-pdf-badge {
+    position: absolute;
+
+    left: 7px;
+    bottom: 7px;
+
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 33px;
+    height: 19px;
+
+    padding: 0 6px;
+
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+
+    background: rgba(15, 17, 13, 0.76);
+    color: #FFFFFF;
+
+    font-size: 9px;
+    font-weight: 750;
+
+    letter-spacing: 0.06em;
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    pointer-events: none;
+}
+
+.file-card-pdf-preview .file-card-icon {
+    background: rgba(255, 85, 85, 0.10);
+    color: #FF8585;
+}
+
+@keyframes hc-pdf-thumbnail-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
     }
 }
