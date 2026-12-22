@@ -5,11 +5,14 @@ import { showToast } from "./notifications.js";
 import { TELEGRAM_WEBAPP } from "../config.js";
 import { openDeleteConfirmation } from "./deleteConfirmation.js";
 
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const DOUBLE_TAP_INTERVAL = 320;
 const SWIPE_THRESHOLD = 65;
+const DISMISS_THRESHOLD = 100;
 const MAX_PRELOAD_SIZE = 8 * 1024 * 1024;
+
 
 export function openImageViewer({
     files,
@@ -30,6 +33,11 @@ export function openImageViewer({
         return;
     }
 
+    if (document.querySelector(".viewer-overlay")) {
+        return;
+    }
+
+
     let currentIndex = initialIndex;
 
     let scale = 1;
@@ -42,29 +50,31 @@ export function openImageViewer({
     let gesture = null;
     let pinch = null;
     let lastTap = null;
-    let tapTimer = null;
-    let navigationVisible = true;
 
     let loadVersion = 0;
     let isClosed = false;
     let retryingImage = false;
     let activeImageUrl = null;
 
-    const previousBodyOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+
 
     const overlay = document.createElement("section");
 
     overlay.className = "viewer-overlay";
+
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "viewer");
+    overlay.setAttribute("aria-label", "Visor de fotografías");
+
 
     overlay.innerHTML = `
         <header class="viewer-header">
+
             <button
                 type="button"
                 class="viewer-close-button viewer-control"
-                aria-label="cerrar foto"
+                aria-label="Cerrar fotografía"
             >
                 ×
             </button>
@@ -77,92 +87,124 @@ export function openImageViewer({
             <button
                 type="button"
                 class="viewer-zoom-button viewer-control"
-                aria-label="restablecer zoom"
+                aria-label="Restablecer zoom"
             >
-                1×
+                100%
             </button>
+
         </header>
+
 
         <main
             class="viewer-viewport"
             tabindex="0"
-            aria-label="acerca foto y mueve"
+            aria-label="Ampliar y desplazar fotografía"
         >
+
             <div class="viewer-loading">
                 <span class="loading-indicator"></span>
             </div>
 
             <div class="viewer-error" hidden>
-                <p>no se ha podido cargar foto</p>
 
-                <button type="button" class="viewer-retry-button">
-                    reintentar
+                <p>No se ha podido cargar la fotografía</p>
+
+                <button
+                    type="button"
+                    class="viewer-retry-button"
+                >
+                    Reintentar
                 </button>
+
             </div>
 
             <img
                 class="viewer-image"
                 alt=""
                 draggable="false"
+                hidden
             >
+
         </main>
 
+
         <footer class="viewer-footer">
+
             <span class="viewer-zoom-label">100%</span>
 
             <div class="viewer-toolbar">
+
                 <button
                     type="button"
                     class="viewer-download-button viewer-control"
                 >
                     <span class="viewer-download-icon">↓</span>
-                    <span>descargar</span>
+                    <span>Descargar</span>
                 </button>
 
                 <button
                     type="button"
                     class="viewer-share-button viewer-control"
-                    aria-label="compartir foto"
+                    aria-label="Compartir fotografía"
                 >
                     <span class="viewer-share-icon">↗</span>
-                    <span>compartir</span>
+                    <span>Compartir</span>
                 </button>
 
                 <button
                     type="button"
                     class="viewer-delete-button viewer-control"
-                    aria-label="eliminar foto"
+                    aria-label="Eliminar fotografía"
                 >
                     <span class="viewer-delete-icon">🗑</span>
-                    <span>eliminar</span>
+                    <span>Eliminar</span>
                 </button>
+
             </div>
+
         </footer>
     `;
 
-    document.body.appendChild(overlay);
 
-    document.body.classList.add("viewer-open");
-    document.body.style.overflow = "hidden";
+    const viewport = overlay.querySelector(
+        ".viewer-viewport"
+    );
 
-    if (canGoBack) {
-        TELEGRAM_WEBAPP?.BackButton?.hide();
-    }
+    const image = overlay.querySelector(
+        ".viewer-image"
+    );
 
-    const viewport = overlay.querySelector(".viewer-viewport");
-    const image = overlay.querySelector(".viewer-image");
+    const filenameElement = overlay.querySelector(
+        ".viewer-filename"
+    );
 
-    const filenameElement = overlay.querySelector(".viewer-filename");
-    const counterElement = overlay.querySelector(".viewer-counter");
+    const counterElement = overlay.querySelector(
+        ".viewer-counter"
+    );
 
-    const loadingElement = overlay.querySelector(".viewer-loading");
-    const errorElement = overlay.querySelector(".viewer-error");
+    const loadingElement = overlay.querySelector(
+        ".viewer-loading"
+    );
 
-    const retryButton = overlay.querySelector(".viewer-retry-button");
+    const errorElement = overlay.querySelector(
+        ".viewer-error"
+    );
 
-    const closeButton = overlay.querySelector(".viewer-close-button");
-    const zoomButton = overlay.querySelector(".viewer-zoom-button");
-    const zoomLabel = overlay.querySelector(".viewer-zoom-label");
+    const retryButton = overlay.querySelector(
+        ".viewer-retry-button"
+    );
+
+    const closeButton = overlay.querySelector(
+        ".viewer-close-button"
+    );
+
+    const zoomButton = overlay.querySelector(
+        ".viewer-zoom-button"
+    );
+
+    const zoomLabel = overlay.querySelector(
+        ".viewer-zoom-label"
+    );
 
     const downloadButton = overlay.querySelector(
         ".viewer-download-button"
@@ -176,21 +218,6 @@ export function openImageViewer({
         ".viewer-delete-button"
     );
 
-    function setNavigationVisible(visible) {
-        navigationVisible = visible;
-
-        overlay.classList.toggle(
-            "viewer-navigation-hidden",
-            !visible
-        );
-    }
-
-    function clearTapTimer() {
-        if (tapTimer !== null) {
-            clearTimeout(tapTimer);
-            tapTimer = null;
-        }
-    }
 
     function getContainedDimensions() {
         const viewportWidth = viewport.clientWidth;
@@ -203,8 +230,11 @@ export function openImageViewer({
             };
         }
 
-        const imageRatio = image.naturalWidth / image.naturalHeight;
-        const viewportRatio = viewportWidth / viewportHeight;
+        const imageRatio =
+            image.naturalWidth / image.naturalHeight;
+
+        const viewportRatio =
+            viewportWidth / viewportHeight;
 
         if (imageRatio > viewportRatio) {
             return {
@@ -219,10 +249,12 @@ export function openImageViewer({
         };
     }
 
+
     function constrainTranslation() {
         if (scale <= MIN_ZOOM) {
             translateX = 0;
             translateY = 0;
+
             return;
         }
 
@@ -241,9 +273,17 @@ export function openImageViewer({
             (dimensions.height * scale - viewportHeight) / 2
         );
 
-        translateX = Math.max(-maxX, Math.min(maxX, translateX));
-        translateY = Math.max(-maxY, Math.min(maxY, translateY));
+        translateX = Math.max(
+            -maxX,
+            Math.min(maxX, translateX)
+        );
+
+        translateY = Math.max(
+            -maxY,
+            Math.min(maxY, translateY)
+        );
     }
+
 
     function updateTransform() {
         constrainTranslation();
@@ -264,13 +304,16 @@ export function openImageViewer({
         );
     }
 
+
     function resetZoom() {
         scale = MIN_ZOOM;
+
         translateX = 0;
         translateY = 0;
 
         updateTransform();
     }
+
 
     function getZoomPoint(event) {
         const rect = viewport.getBoundingClientRect();
@@ -280,6 +323,7 @@ export function openImageViewer({
             y: event.clientY - rect.top,
         };
     }
+
 
     function zoomAt(nextScale, point) {
         const oldScale = scale;
@@ -292,26 +336,59 @@ export function openImageViewer({
         const centerX = viewport.clientWidth / 2;
         const centerY = viewport.clientHeight / 2;
 
-        translateX += (point.x - centerX) * (oldScale - nextScale);
-        translateY += (point.y - centerY) * (oldScale - nextScale);
+        const factor = nextScale / oldScale;
+
+        translateX =
+            (point.x - centerX) -
+            (point.x - centerX - translateX) * factor;
+
+        translateY =
+            (point.y - centerY) -
+            (point.y - centerY - translateY) * factor;
 
         scale = nextScale;
 
         updateTransform();
     }
 
+
     function toggleZoom(point) {
         if (scale > MIN_ZOOM) {
             resetZoom();
+
         } else {
             zoomAt(2, point);
         }
     }
 
-    function updateNavigationControls() {
-    counterElement.textContent =
-        `${currentIndex + 1} / ${imageFiles.length}`;
+
+    function updateCounter() {
+        counterElement.textContent =
+            `${currentIndex + 1} / ${imageFiles.length}`;
     }
+
+
+    function nextImage() {
+        if (isClosed || scale > MIN_ZOOM) return;
+
+        if (currentIndex >= imageFiles.length - 1) {
+            return;
+        }
+
+        void showImage(currentIndex + 1);
+    }
+
+
+    function previousImage() {
+        if (isClosed || scale > MIN_ZOOM) return;
+
+        if (currentIndex <= 0) {
+            return;
+        }
+
+        void showImage(currentIndex - 1);
+    }
+
 
     async function preloadImage(index) {
         const file = imageFiles[index];
@@ -320,7 +397,7 @@ export function openImageViewer({
             !file ||
             preloadedImages.has(file.id) ||
             isClosed ||
-            (Number(file.size) > MAX_PRELOAD_SIZE)
+            Number(file.size) > MAX_PRELOAD_SIZE
         ) {
             return;
         }
@@ -336,7 +413,10 @@ export function openImageViewer({
             let previewUrl = file.preview_url;
 
             if (!previewUrl) {
-                previewUrl = await getCachedPreviewUrl(file.id);
+                previewUrl = await getCachedPreviewUrl(
+                    file.id
+                );
+
                 file.preview_url = previewUrl;
             }
 
@@ -347,13 +427,33 @@ export function openImageViewer({
                 return;
             }
 
+            preloadedImage.onerror = () => {
+                if (
+                    preloadedImages.get(file.id) ===
+                    preloadedImage
+                ) {
+                    preloadedImages.delete(file.id);
+                }
+            };
+
             preloadedImage.src = previewUrl;
-        } catch {
-            preloadedImages.delete(file.id);
+
+        } catch (error) {
+            if (
+                preloadedImages.get(file.id) ===
+                preloadedImage
+            ) {
+                preloadedImages.delete(file.id);
+            }
+
+            console.warn("image preload failed:", error);
         }
     }
 
+
     function preloadAdjacentImages() {
+        if (isClosed) return;
+
         const indexes = [
             currentIndex - 1,
             currentIndex + 1,
@@ -376,18 +476,25 @@ export function openImageViewer({
         });
     }
 
-    async function showImage(index, { forceRefresh = false } = {}) {
-        if (index < 0 || index >= imageFiles.length) {
+
+    async function showImage(
+        index,
+        { forceRefresh = false } = {}
+    ) {
+        if (
+            isClosed ||
+            index < 0 ||
+            index >= imageFiles.length
+        ) {
             return;
         }
 
         currentIndex = index;
 
-        clearTapTimer();
-        setNavigationVisible(true);
         resetZoom();
 
         pointers.clear();
+
         gesture = null;
         pinch = null;
         lastTap = null;
@@ -395,16 +502,18 @@ export function openImageViewer({
         retryingImage = forceRefresh;
 
         const file = imageFiles[currentIndex];
+
         const requestVersion = ++loadVersion;
 
         filenameElement.textContent = file.name;
 
-        updateNavigationControls();
+        updateCounter();
 
         image.hidden = true;
-        image.removeAttribute("src");
 
         activeImageUrl = null;
+
+        image.removeAttribute("src");
 
         loadingElement.hidden = false;
         errorElement.hidden = true;
@@ -413,9 +522,12 @@ export function openImageViewer({
             let previewUrl = file.preview_url;
 
             if (forceRefresh || !previewUrl) {
-                previewUrl = await getCachedPreviewUrl(file.id, {
-                    force: forceRefresh,
-                });
+                previewUrl = await getCachedPreviewUrl(
+                    file.id,
+                    {
+                        force: forceRefresh,
+                    }
+                );
 
                 file.preview_url = previewUrl;
             }
@@ -427,9 +539,18 @@ export function openImageViewer({
                 return;
             }
 
+            if (!previewUrl) {
+                throw new Error(
+                    "preview URL is empty"
+                );
+            }
+
             image.alt = file.name;
+            image.decoding = "async";
             image.src = previewUrl;
+
             activeImageUrl = image.src;
+
         } catch (error) {
             if (
                 isClosed ||
@@ -438,22 +559,16 @@ export function openImageViewer({
                 return;
             }
 
-            console.error("image preview failed", error);
+            console.error(
+                "image preview failed:",
+                error
+            );
 
             loadingElement.hidden = true;
             errorElement.hidden = false;
         }
     }
 
-    function nextImage() {
-        if (scale > MIN_ZOOM) return;
-        void showImage(currentIndex + 1);
-    }
-
-    function previousImage() {
-        if (scale > MIN_ZOOM) return;
-        void showImage(currentIndex - 1);
-    }
 
     image.addEventListener("load", () => {
         if (
@@ -471,8 +586,10 @@ export function openImageViewer({
         errorElement.hidden = true;
 
         resetZoom();
+
         preloadAdjacentImages();
     });
+
 
     image.addEventListener("error", () => {
         if (
@@ -484,7 +601,10 @@ export function openImageViewer({
         }
 
         if (!retryingImage) {
-            void showImage(currentIndex, { forceRefresh: true });
+            void showImage(currentIndex, {
+                forceRefresh: true,
+            });
+
             return;
         }
 
@@ -493,9 +613,13 @@ export function openImageViewer({
         errorElement.hidden = false;
     });
 
+
     retryButton.addEventListener("click", () => {
-        void showImage(currentIndex, { forceRefresh: true });
+        void showImage(currentIndex, {
+            forceRefresh: true,
+        });
     });
+
 
     function distanceBetween(a, b) {
         return Math.hypot(
@@ -504,6 +628,7 @@ export function openImageViewer({
         );
     }
 
+
     function midpointBetween(a, b) {
         return {
             x: (a.x + b.x) / 2,
@@ -511,14 +636,36 @@ export function openImageViewer({
         };
     }
 
+
+    function resetGestures() {
+        pointers.clear();
+
+        gesture = null;
+        pinch = null;
+        lastTap = null;
+    }
+
+
     viewport.addEventListener("pointerdown", (event) => {
-        if (event.pointerType === "mouse" && event.button !== 0) {
+        if (isClosed) return;
+
+        if (event.target.closest("button")) return;
+
+        if (pointers.size >= 2) return;
+
+        if (
+            event.pointerType === "mouse" &&
+            event.button !== 0
+        ) {
             return;
         }
 
         event.preventDefault();
 
-        viewport.setPointerCapture(event.pointerId);
+        try {
+            viewport.setPointerCapture(event.pointerId);
+
+        } catch {}
 
         const point = getZoomPoint(event);
 
@@ -527,19 +674,27 @@ export function openImageViewer({
         if (pointers.size === 1) {
             gesture = {
                 start: point,
-                time: Date.now(),
-                hadMultiplePointers: false,
+
+                startClientX: event.clientX,
+                startClientY: event.clientY,
 
                 startX: translateX,
                 startY: translateY,
-                target: "content",
+
+                time: Date.now(),
+
+                hadMultiplePointers: false,
             };
 
             return;
         }
 
         if (pointers.size === 2) {
-            gesture.hadMultiplePointers = true;
+            lastTap = null;
+
+            if (gesture) {
+                gesture.hadMultiplePointers = true;
+            }
 
             const [a, b] = [...pointers.values()];
 
@@ -554,36 +709,60 @@ export function openImageViewer({
         }
     });
 
+
     viewport.addEventListener("pointermove", (event) => {
+        if (isClosed) return;
+
         if (!pointers.has(event.pointerId)) return;
 
         event.preventDefault();
 
-        pointers.set(event.pointerId, getZoomPoint(event));
+        pointers.set(
+            event.pointerId,
+            getZoomPoint(event)
+        );
 
         if (pointers.size === 2 && pinch) {
             const [a, b] = [...pointers.values()];
 
             const currentDistance = distanceBetween(a, b);
+
             const currentMidpoint = midpointBetween(a, b);
 
             const factor =
-                currentDistance / Math.max(1, pinch.initialDistance);
+                currentDistance /
+                Math.max(1, pinch.initialDistance);
 
             scale = Math.max(
                 MIN_ZOOM,
-                Math.min(MAX_ZOOM, pinch.initialScale * factor)
+                Math.min(
+                    MAX_ZOOM,
+                    pinch.initialScale * factor
+                )
             );
 
+            const ratio = scale / pinch.initialScale;
+
+            const centerX = viewport.clientWidth / 2;
+            const centerY = viewport.clientHeight / 2;
+
             translateX =
-                pinch.initialX +
                 currentMidpoint.x -
-                pinch.initialMidpoint.x;
+                centerX -
+                (
+                    pinch.initialMidpoint.x -
+                    centerX -
+                    pinch.initialX
+                ) * ratio;
 
             translateY =
-                pinch.initialY +
                 currentMidpoint.y -
-                pinch.initialMidpoint.y;
+                centerY -
+                (
+                    pinch.initialMidpoint.y -
+                    centerY -
+                    pinch.initialY
+                ) * ratio;
 
             updateTransform();
 
@@ -597,14 +776,24 @@ export function openImageViewer({
         ) {
             const point = pointers.get(event.pointerId);
 
-            translateX = gesture.startX + point.x - gesture.start.x;
-            translateY = gesture.startY + point.y - gesture.start.y;
+            translateX =
+                gesture.startX +
+                point.x -
+                gesture.start.x;
+
+            translateY =
+                gesture.startY +
+                point.y -
+                gesture.start.y;
 
             updateTransform();
         }
     });
 
+
     viewport.addEventListener("pointerup", (event) => {
+        if (isClosed) return;
+
         if (!pointers.has(event.pointerId)) return;
 
         const point = getZoomPoint(event);
@@ -616,13 +805,17 @@ export function openImageViewer({
 
             gesture = {
                 start: remainingPoint,
+
                 time: Date.now(),
+
                 hadMultiplePointers: true,
+
                 startX: translateX,
                 startY: translateY,
             };
 
             pinch = null;
+
             return;
         }
 
@@ -632,87 +825,103 @@ export function openImageViewer({
 
         if (!gesture) return;
 
-        const deltaX = point.x - gesture.start.x;
-        const deltaY = point.y - gesture.start.y;
+        const currentGesture = gesture;
 
-        const elapsed = Date.now() - gesture.time;
+        gesture = null;
 
-        const wasTap =
-            Math.abs(deltaX) < 12 &&
-            Math.abs(deltaY) < 12 &&
-            elapsed < 400 &&
-            !gesture.hadMultiplePointers;
-
-        const wasDismissSwipe =
-            scale === MIN_ZOOM &&
-            !gesture.hadMultiplePointers &&
-            Math.abs(deltaY) > 100 &&
-            Math.abs(deltaY) > Math.abs(deltaX) * 1.3;
-
-        const wasHorizontalSwipe =
-            Math.abs(deltaX) > SWIPE_THRESHOLD &&
-            Math.abs(deltaX) > Math.abs(deltaY) * 1.3 &&
-            !gesture.hadMultiplePointers;
-
-        if (wasDismissSwipe) {
-            closeViewer();
-            gesture = null;
+        if (currentGesture.hadMultiplePointers) {
             lastTap = null;
             return;
         }
 
+        const deltaX =
+            event.clientX -
+            currentGesture.startClientX;
+
+        const deltaY =
+            event.clientY -
+            currentGesture.startClientY;
+
+        const now = Date.now();
+
+        const elapsed = now - currentGesture.time;
+
+        const wasTap =
+            Math.hypot(deltaX, deltaY) < 12 &&
+            elapsed < 400;
+
         if (wasTap) {
-            if (gesture.target === "navigation") {
+            if (
+                lastTap &&
+                now - lastTap.time < DOUBLE_TAP_INTERVAL &&
+                distanceBetween(lastTap.point, point) < 35
+            ) {
                 lastTap = null;
-                clearTapTimer();
+
+                toggleZoom(point);
+
             } else {
-                const now = Date.now();
-
-                if (
-                    lastTap &&
-                    now - lastTap.time < DOUBLE_TAP_INTERVAL &&
-                    distanceBetween(lastTap.point, point) < 35
-                ) {
-                    clearTapTimer();
-                    lastTap = null;
-                    toggleZoom(point);
-                } else {
-                    clearTapTimer();
-
-                    lastTap = {
-                        time: now,
-                        point,
-                    };
-
-                    tapTimer = setTimeout(() => {
-                        if (isClosed || !lastTap) return;
-
-                        setNavigationVisible(!navigationVisible);
-                        lastTap = null;
-                        tapTimer = null;
-                    }, DOUBLE_TAP_INTERVAL);
-                }
+                lastTap = {
+                    time: now,
+                    point,
+                };
             }
-        } else if (wasHorizontalSwipe && scale === MIN_ZOOM) {
-            clearTapTimer();
-            lastTap = null;
-            setNavigationVisible(true);
 
+            return;
+        }
+
+        lastTap = null;
+
+        if (scale > MIN_ZOOM) {
+            return;
+        }
+
+        const wasDismissSwipe =
+            Math.abs(deltaY) > DISMISS_THRESHOLD &&
+            Math.abs(deltaY) > Math.abs(deltaX) * 1.3;
+
+        if (wasDismissSwipe) {
+            closeViewer();
+            return;
+        }
+
+        const wasHorizontalSwipe =
+            Math.abs(deltaX) > SWIPE_THRESHOLD &&
+            Math.abs(deltaX) > Math.abs(deltaY) * 1.3;
+
+        if (wasHorizontalSwipe) {
             if (deltaX < 0) {
                 nextImage();
+
             } else {
                 previousImage();
             }
         }
-
-        gesture = null;
     });
 
-    viewport.addEventListener("pointercancel", () => {
-        pointers.clear();
-        gesture = null;
-        pinch = null;
+
+    function cancelGesture(event) {
+        if (!pointers.has(event.pointerId)) return;
+
+        resetGestures();
+    }
+
+
+    viewport.addEventListener(
+        "pointercancel",
+        cancelGesture
+    );
+
+    viewport.addEventListener(
+        "lostpointercapture",
+        cancelGesture
+    );
+
+
+    viewport.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
     });
+
 
     zoomButton.addEventListener("click", () => {
         const center = {
@@ -723,7 +932,9 @@ export function openImageViewer({
         toggleZoom(center);
     });
 
+
     closeButton.addEventListener("click", closeViewer);
+
 
     downloadButton.addEventListener("click", async () => {
         const file = imageFiles[currentIndex];
@@ -738,16 +949,23 @@ export function openImageViewer({
                     ? "descarga solicitada a tg"
                     : "descarga cancelada"
             );
+
         } catch (error) {
-            console.error("download failed", error);
+            console.error(
+                "download failed:",
+                error
+            );
 
             showToast(
-                error.message || "no se ha podido descargar archivo"
+                error.message ||
+                "no se ha podido descargar el archivo"
             );
+
         } finally {
             downloadButton.disabled = false;
         }
     });
+
 
     shareButton.addEventListener("click", async () => {
         const file = imageFiles[currentIndex];
@@ -756,23 +974,34 @@ export function openImageViewer({
             typeof navigator.share !== "function" ||
             typeof navigator.canShare !== "function"
         ) {
-            showToast("compartir no está disponible en este dispositivo");
+            showToast(
+                "compartir no está disponible en este dispositivo"
+            );
+
             return;
         }
 
         shareButton.disabled = true;
 
         try {
-            const downloadData = await getDownloadUrl(file.id);
+            const downloadData = await getDownloadUrl(
+                file.id
+            );
 
             if (!downloadData?.download_url) {
-                throw new Error("no se ha podido obtener archivo");
+                throw new Error(
+                    "no se ha podido obtener el archivo"
+                );
             }
 
-            const response = await fetch(downloadData.download_url);
+            const response = await fetch(
+                downloadData.download_url
+            );
 
             if (!response.ok) {
-                throw new Error("no se ha podido descargar archivo para compartir");
+                throw new Error(
+                    "no se ha podido obtener el archivo para compartir"
+                );
             }
 
             const blob = await response.blob();
@@ -781,30 +1010,46 @@ export function openImageViewer({
                 [blob],
                 file.name,
                 {
-                    type: file.mime_type || blob.type || "application/octet-stream",
+                    type:
+                        file.mime_type ||
+                        blob.type ||
+                        "application/octet-stream",
                 }
             );
 
-            if (!navigator.canShare({ files: [sharedFile] })) {
-                throw new Error("este dispositivo no permite compartir archivos");
+            if (
+                !navigator.canShare({
+                    files: [sharedFile],
+                })
+            ) {
+                throw new Error(
+                    "este dispositivo no permite compartir archivos"
+                );
             }
 
             await navigator.share({
                 files: [sharedFile],
                 title: file.name,
             });
+
         } catch (error) {
             if (error.name === "AbortError") return;
 
-            console.error("share failed", error);
+            console.error(
+                "share failed:",
+                error
+            );
 
             showToast(
-                error.message || "no se ha podido compartir archivo"
+                error.message ||
+                "no se ha podido compartir"
             );
+
         } finally {
             shareButton.disabled = false;
         }
     });
+
 
     deleteButton.addEventListener("click", () => {
         const file = imageFiles[currentIndex];
@@ -816,22 +1061,51 @@ export function openImageViewer({
                     type: "file",
                 },
             ],
+
             onDeleted: async () => {
                 closeViewer();
+
                 await onRefresh();
             },
         });
     });
 
+
     function handleKeydown(event) {
+        if (isClosed) return;
+
+        if (
+            document.querySelector(
+                ".delete-confirmation-backdrop:not([hidden])"
+            )
+        ) {
+            return;
+        }
+
         if (event.key === "Escape") {
             event.preventDefault();
+
             closeViewer();
-        } else if (event.key === "ArrowRight" && scale === MIN_ZOOM) {
+
+            return;
+        }
+
+        if (event.key === "ArrowRight") {
             nextImage();
-        } else if (event.key === "ArrowLeft" && scale === MIN_ZOOM) {
+
+            return;
+        }
+
+        if (event.key === "ArrowLeft") {
             previousImage();
-        } else if (event.key === "+" || event.key === "=") {
+
+            return;
+        }
+
+        if (
+            event.key === "+" ||
+            event.key === "="
+        ) {
             zoomAt(
                 scale + 0.5,
                 {
@@ -839,7 +1113,11 @@ export function openImageViewer({
                     y: viewport.clientHeight / 2,
                 }
             );
-        } else if (event.key === "-") {
+
+            return;
+        }
+
+        if (event.key === "-") {
             zoomAt(
                 scale - 0.5,
                 {
@@ -850,39 +1128,117 @@ export function openImageViewer({
         }
     }
 
-    document.addEventListener("keydown", handleKeydown);
+
+    function setBackButton(visible) {
+        if (!canGoBack) return;
+
+        try {
+            if (visible) {
+                TELEGRAM_WEBAPP?.BackButton?.show();
+
+            } else {
+                TELEGRAM_WEBAPP?.BackButton?.hide();
+            }
+
+        } catch (error) {
+            console.warn(
+                "tg backbtn unavailable:",
+                error
+            );
+        }
+    }
+
+
+    const observer = new MutationObserver(() => {
+        if (!overlay.isConnected) {
+            closeViewer();
+        }
+    });
+
 
     function closeViewer() {
         if (isClosed) return;
 
         isClosed = true;
 
-        clearTapTimer();
-        lastTap = null;
+        observer.disconnect();
+
+        document.body.classList.remove("viewer-open");
+
+        document.removeEventListener(
+            "keydown",
+            handleKeydown
+        );
+
+        window.removeEventListener(
+            "resize",
+            updateTransform
+        );
 
         loadVersion++;
+
         activeImageUrl = null;
 
-        document.removeEventListener("keydown", handleKeydown);
+        resetGestures();
 
-        pointers.clear();
         preloadedImages.clear();
 
         overlay.remove();
 
-        document.body.classList.remove("viewer-open");
-        document.body.style.overflow = previousBodyOverflow;
+        setBackButton(true);
 
-        if (canGoBack) {
-            TELEGRAM_WEBAPP?.BackButton?.show();
+        if (previousFocus?.isConnected) {
+            previousFocus.focus({
+                preventScroll: true,
+            });
         }
     }
 
-    updateNavigationControls();
 
-    void showImage(initialIndex);
+    try {
+        document.body.appendChild(overlay);
 
-    closeButton.focus();
+        document.body.classList.add("viewer-open");
+
+        observer.observe(document.body, {
+            childList: true,
+        });
+
+        document.addEventListener(
+            "keydown",
+            handleKeydown
+        );
+
+        window.addEventListener(
+            "resize",
+            updateTransform
+        );
+
+        setBackButton(false);
+
+        void showImage(initialIndex).catch((error) => {
+            console.error(
+                "viewer init failed:",
+                error
+            );
+
+            closeViewer();
+
+            showToast(
+                "no se ha podido abrir la foto"
+            );
+        });
+
+        closeButton.focus({
+            preventScroll: true,
+        });
+
+    } catch (error) {
+        closeViewer();
+
+        throw error;
+    }
+
 
     return {
         close: closeViewer,
