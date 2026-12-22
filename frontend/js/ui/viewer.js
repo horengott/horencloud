@@ -105,22 +105,6 @@ export function openImageViewer({
                 alt=""
                 draggable="false"
             >
-
-            <button
-                type="button"
-                class="viewer-nav-button viewer-previous viewer-control"
-                aria-label="foto anterior"
-            >
-                ‹
-            </button>
-
-            <button
-                type="button"
-                class="viewer-nav-button viewer-next viewer-control"
-                aria-label="foto siguiente"
-            >
-                ›
-            </button>
         </main>
 
         <footer class="viewer-footer">
@@ -175,9 +159,6 @@ export function openImageViewer({
     const errorElement = overlay.querySelector(".viewer-error");
 
     const retryButton = overlay.querySelector(".viewer-retry-button");
-
-    const previousButton = overlay.querySelector(".viewer-previous");
-    const nextButton = overlay.querySelector(".viewer-next");
 
     const closeButton = overlay.querySelector(".viewer-close-button");
     const zoomButton = overlay.querySelector(".viewer-zoom-button");
@@ -328,16 +309,8 @@ export function openImageViewer({
     }
 
     function updateNavigationControls() {
-        previousButton.disabled = currentIndex === 0;
-        nextButton.disabled = currentIndex === imageFiles.length - 1;
-
-        counterElement.textContent =
-            `${currentIndex + 1} / ${imageFiles.length}`;
-
-        const hasMultipleImages = imageFiles.length > 1;
-
-        previousButton.hidden = !hasMultipleImages;
-        nextButton.hidden = !hasMultipleImages;
+    counterElement.textContent =
+        `${currentIndex + 1} / ${imageFiles.length}`;
     }
 
     async function preloadImage(index) {
@@ -559,9 +532,7 @@ export function openImageViewer({
 
                 startX: translateX,
                 startY: translateY,
-                target: event.target.closest?.(".viewer-nav-button")
-                    ? "navigation"
-                    : "content",
+                target: "content",
             };
 
             return;
@@ -742,9 +713,6 @@ export function openImageViewer({
         gesture = null;
         pinch = null;
     });
-
-    previousButton.addEventListener("click", previousImage);
-    nextButton.addEventListener("click", nextImage);
 
     zoomButton.addEventListener("click", () => {
         const center = {

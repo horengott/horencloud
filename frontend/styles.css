@@ -1267,44 +1267,6 @@ body.viewer-open .add-button {
     cursor: pointer;
 }
 
-.viewer-nav-button {
-    position: absolute;
-    top: 50%;
-    z-index: 5;
-    width: 43px;
-    height: 55px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 100px;
-    background: rgba(0,0,0,0.38);
-    color: #FFFFFF;
-    font-size: 35px;
-    font-weight: 300;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    transform: translateY(-50%);
-    cursor: pointer;
-}
-
-.viewer-previous {
-    left: 12px;
-}
-
-.viewer-next {
-    right: 12px;
-}
-
-.viewer-nav-button:disabled {
-    opacity: 0.22;
-    cursor: default;
-}
-
-.viewer-nav-button[hidden] {
-    display: none !important;
-}
-
 .viewer-footer {
     position: relative;
     flex: 0 0 auto;
@@ -1369,18 +1331,6 @@ body.viewer-open .add-button {
         padding-right: 32px;
     }
 
-    .viewer-nav-button {
-        width: 50px;
-        height: 60px;
-    }
-
-    .viewer-previous {
-        left: 30px;
-    }
-
-    .viewer-next {
-        right: 30px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2593,11 +2543,7 @@ body.viewer-open .add-button {
     }
 }
 
-.viewer-nav-button {
-    transition: opacity 160ms ease;
-}
-
-.viewer-overlay.viewer-navigation-hidden .viewer-nav-button {
+.viewer-overlay.viewer-navigation-hidden {
     opacity: 0;
     pointer-events: none;
 }
