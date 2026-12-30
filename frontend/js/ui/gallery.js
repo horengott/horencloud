@@ -611,6 +611,41 @@ export async function renderGallery(
             return;
         }
 
+        if (mimeType.startsWith("video/") ||
+            (
+                mimeType === "application/octet-stream" &&
+                /\.(mp4|mov|webm|m4v|ogg|ogv|mkv)$/i.test(file.name)
+            )
+        ) {
+            void import("./videoViewer.js")
+                .then(({ openVideoViewer }) => {
+                    if (
+                        !galleryScreen.isConnected ||
+                        currentVersion !== renderVersion
+                    ) {
+                        return;
+                    }
+
+                    openVideoViewer({
+                        file,
+                        canGoBack: Boolean(folderId),
+                        onRefresh,
+                    });
+                })
+                .catch((error) => {
+                    console.error(
+                        "video viewer failed:",
+                        error
+                    );
+
+                    showToast(
+                        "no se ha podido abrir el reproductor"
+                    );
+                });
+
+            return;
+        }
+
         if (
             mimeType === "application/pdf" ||
             (
