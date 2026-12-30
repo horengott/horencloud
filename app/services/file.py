@@ -175,7 +175,11 @@ async def create_file_download_url(db: AsyncSession, current_user: User, file_id
 
 
 async def create_file_preview_url(db: AsyncSession, current_user: User, file_id: UUID) -> str:
-    file = await file_repo.get_file(db, file_id, current_user.id)
+    file = await file_repo.get_file(
+        db,
+        file_id,
+        current_user.id,
+    )
 
     if file is None:
         raise HTTPException(
@@ -185,13 +189,30 @@ async def create_file_preview_url(db: AsyncSession, current_user: User, file_id:
 
     mime_type = file.mime_type.split(";")[0].strip().lower()
 
-    if (mime_type == "application/octet-stream" and file.name.lower().endswith(".pdf")):
-        mime_type = "application/pdf"
+    if mime_type == "application/octet-stream":
+        extension = file.name.lower().rsplit(".", 1)[-1]
+
+        mime_types = {
+            "pdf": "application/pdf",
+            "mp4": "video/mp4",
+            "mov": "video/quicktime",
+            "webm": "video/webm",
+            "m4v": "video/mp4",
+            "ogg": "video/ogg",
+            "ogv": "video/ogg",
+            "mkv": "video/x-matroska",
+        }
+
+        mime_type = mime_types.get(
+            extension,
+            mime_type,
+        )
 
     is_image = mime_type.startswith("image/")
+    is_video = mime_type.startswith("video/")
     is_supported = mime_type in PREVIEW_MIME_TYPES
 
-    if not is_image and not is_supported:
+    if not is_image and not is_video and not is_supported:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             detail="preview is not available for this file type",
